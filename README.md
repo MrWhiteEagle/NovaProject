@@ -1,8 +1,19 @@
 # NovaProject
 
-> ⚠️ **Work in Progress** — This project is in active early development. Some features are partially stubbed or not yet implemented.
+> ⚠️ **Work in Progress** – This repository is under active development. Some features are partially stubbed or not yet implemented, but the core IPC plumbing and UI scaffolding are functional.
 
-A cross-platform desktop messaging client built with **Avalonia UI** and **.NET 10**. The application follows a **process-isolated architecture**, splitting the UI and backend logic into two separate executables (`Client` and `Daemon`) that communicate through a **Named Pipe IPC channel** using newline-delimited JSON messages.
+NovaProject is a cross‑platform desktop messaging client built with **Avalonia UI** and **.NET 10**. The architecture follows a *process‑isolated* model:
+
+```
+Client (UI) <─ NamedPipe ──> Daemon (BackgroundService)
+          │                               │
+          └────── WebSocket ─────────────┘
+                      RelayServer
+```
+
+The Client and Daemon are separate OS processes that communicate over a local named pipe (`NovaApp_Pipe`). The Daemon forwards messages to the RelayServer via raw ASP.NET Core WebSockets (`ws://localhost:5050/ws`).
+
+> **Why .NET 10?**  All projects target `net10.0` so they stay aligned with the installed SDK/runtime environment and can run on Windows, Linux, or macOS without any custom framework.
 
 ---
 
@@ -10,277 +21,268 @@ A cross-platform desktop messaging client built with **Avalonia UI** and **.NET 
 
 1. [Architecture Overview](#architecture-overview)
 2. [Project Breakdown](#project-breakdown)
-   - [NovaProject.Client](#novaprojectclient)
-   - [NovaProject.Daemon](#novaprojectdaemon)
-   - [NovaProject.Core](#novaprojectcore)
+   * [NovaProject.Core](#novaprojectcore)
+   * [NovaProject.Daemon](#novaprojectdaemon)
+   * [NovaProject.RelayServer](#novaprojectrelayserver)
+   * [NovaProject.Client](#novaprojectclient)
 3. [IPC Protocol](#ipc-protocol)
-4. [Tech Stack](#tech-stack)
-5. [Prerequisites](#prerequisites)
-6. [Build & Run](#build--run)
-7. [Project Status](#project-status)
-8. [License](#license)
+4. [Message Routing & Persistence](#message-routing--persistence)
+5. [Configuration & Flexibility](#configuration--flexibility)
+6. [Concurrency & Lifecycle](#concurrency--lifecycle)
+7. [Security & Key Management](#security--key-management)
+8. [Error Handling & Recovery](#error-handling--recovery)
+9. [Testing & CI](#testing--ci)
+10. [Logging](#logging)
+11. [Deployment & Packaging](#deployment--packaging)
+12. [Build & Run](#build--run)
+13. [Known Issues / TODOs](#known-issues---todos)
+14. [Contribution Guidelines](#contribution-guidelines)
+15. [License](#license)
 
 ---
 
 ## Architecture Overview
 
-The solution is structured around three projects with clear boundaries:
+```mermaid
+flowchart TD
+    subgraph Client[Client (Avalonia UI)]
+        A1[MainWindow] --> B1[ViewModels]
+        B1 --> C1[ChatService]
+        C1 --> D1[DaemonBridgeService]
+        D1 --> E1[NamedPipe: NovaApp_Pipe]
+    end
 
-```
-NovaProject/
-├── NovaProject.Client/     # Avalonia UI desktop application
-├── NovaProject.Core/       # Shared models, contracts, and services
-└── NovaProject.Daemon/     # Headless background worker (IPC server)
+    subgraph Daemon[Daemon (BackgroundService)]
+        E2[NamedPipeServer] --> F2[DaemonWorker]
+        F2 --> G2[UserVaultManager]
+        G2 --> H2[LocalVaultDataService]
+        F2 --> I2[ServerConnectionWorker]
+        I2 --> J2[RelayServer via WebSocket]
+    end
+
+    subgraph RelayServer[Relay Server (ASP.NET Core)]
+        J3[WebSocket Endpoint /ws] --> K3[ClientConnectionHandler]
+        K3 --> L3[RelaySessionRegistry]
+    end
 ```
 
-The **Client** and **Daemon** are fully separate OS processes. When the Client starts, it automatically launches the Daemon binary and connects to it over a local Named Pipe. All heavy work (data persistence, relay communication) is delegated to the Daemon, keeping the UI process lightweight and responsive.
-
-```
-┌─────────────────────────────┐        Named Pipe (JSON)        ┌──────────────────────────────┐
-│      NovaProject.Client     │ ──────────────────────────────► │     NovaProject.Daemon       │
-│       (Avalonia UI)         │ ◄────────────────────────────── │   (BackgroundService / EFCore)│
-└─────────────────────────────┘                                 └──────────────────────────────┘
-              │                                                               │
-              └───────────────────────────────────────────────────────────────┘
-                                   NovaProject.Core
-                          (Shared contracts, models, utilities)
-```
+* **Named Pipe** – JSON‑line messages (`DaemonServerRequest` ↔ `DaemonServerResponse`).
+* **WebSocket** – Raw ASP.NET Core WebSockets with a 4‑stage handshake (`WireEnvelope`).
+* **Persistence** – Master registry DB + per‑profile encrypted SQLite vaults (e_sqlcipher).
 
 ---
 
 ## Project Breakdown
 
-### NovaProject.Client
+### NovaProject.Core
+A shared library that contains all contracts, domain models, and utilities used by both the Client and Daemon.
 
-The user-facing desktop application built with **Avalonia 11** following the **MVVM** pattern via `CommunityToolkit.Mvvm`.
+| Folder | Purpose |
+|--------|---------|
+| `Infrastructure/Daemon` | IPC DTOs (`DaemonServerRequest`, `DaemonServerResponse`) |
+| `Infrastructure/Network/WireProtocol.cs` | WebSocket packet definitions (`WirePacketType`, `WireEnvelope`, etc.) |
+| `Infrastructure/Data` | Domain entities (`MessageEntity`, `UserProfileMeta`, `LocalUid`, `MessageData`) |
+| `Services` | Logging, notifications, global constants (`AppGlobalService`) |
 
-**Startup sequence:**
-1. Builds the DI container (registers `DaemonBridgeService` and `ChatService` as singletons).
-2. `DaemonBridgeService` kills any stale Daemon ghost processes, then launches the Daemon binary.
-3. A Named Pipe connection is established; two concurrent async tasks handle reading and writing.
-4. `MainWindowViewModel` subscribes to `ChatService` events and sets up the initial UI state.
-
----
-
-#### Services
-
-| Service | Description |
-|---|---|
-| **`DaemonBridgeService`** | The low-level IPC layer. Manages the Named Pipe lifecycle, serializes outgoing `DaemonServerRequest` objects to JSON, and deserializes incoming `DaemonServerResponse` objects. Outgoing requests are queued in a `ConcurrentQueue` and flushed by a dedicated send task. On startup it also handles finding and killing zombie Daemon processes before spawning a fresh one. |
-| **`ChatService`** | The high-level messaging API consumed by the UI. Translates user actions (selecting a contact, sending a message, switching servers) into Daemon requests and exposes events (`OnMessageReceived`, `OnUserListUpdated`, `OnConversationSwitch`, `OnCallOutbound`, etc.) that the ViewModel layer subscribes to. Also maintains a cache of open `ChatBodyViewModel` instances keyed by `LocalUid`. |
-
----
-
-#### ViewModels
-
-| ViewModel | Description |
-|---|---|
-| **`MainWindowViewModel`** | Root ViewModel for the application window. Manages the sidebar tab state (Users vs. Servers), the active `ChatBodyViewModel`, `ChatInputViewModel`, and `ChatTitlebarViewModel`. Subscribes to `ChatService` events to react to conversation switches and incoming calls. |
-| **`ViewModelBase`** | Thin base class inheriting from `ObservableObject` (CommunityToolkit). |
-
----
-
-#### Custom Controls
-
-All controls live under `CustomControls/` and are reusable Avalonia `UserControl` components backed by their own ViewModels in `CustomControls/ViewModels/`.
-
-| Control | Description |
-|---|---|
-| **`ChatBody`** | Scrollable message feed. Renders the list of messages for the active conversation. |
-| **`ChatInput`** | Text input bar at the bottom of the chat. Handles message composition and dispatches send commands to `ChatService`. |
-| **`ChatTitlebar`** | Top bar showing the active contact's name, avatar, and action buttons (e.g. call). |
-| **`UserList`** | Sidebar list displaying contacts or servers. Supports switching between a **People** tab and a **Servers** tab. Clicking an item triggers a conversation switch via `ChatService`. |
-| **`UserIconImage`** | Small reusable avatar/icon widget used across the contact list and titlebar. |
-| **`ChatBubble` / `ChatBubbleOther`** | Individual message bubble controls — `ChatBubble` for outgoing messages and `ChatBubbleOther` for incoming messages, with mirrored layouts. |
-
----
+> **Key Points**
+> * All IPC contracts are JSON‑serializable.
+> * `LocalUid` is the canonical identifier used for routing: `Name#Tag@Relay;`.
 
 ### NovaProject.Daemon
+A headless .NET Worker Service that runs as a separate process.
 
-A headless **.NET Worker Service** (`Microsoft.Extensions.Hosting`) that acts as the IPC server and data backend. It runs as a completely separate OS process.
+| File | Responsibility |
+|------|----------------|
+| `Program.cs` | Host bootstrap, DB context registration. |
+| `Services/DaemonWorker.cs` | Named pipe server loop, request dispatching, response queue. |
+| `Services/UserProfileService.cs` | Profile registration/unlocking and integrity checks. |
+| `Services/LocalVaultDataService.cs` | CRUD for messages & servers in the per‑profile vault DB. |
+| `Infrastructure/DaemonIO/*.cs` | Request/response DTOs and enums. |
+| `Services/Security/HashingService.cs` | Argon2 key derivation, authentication helpers. |
+| `Services/Database/*DbContext.cs` | EF Core contexts for master registry & per‑profile vaults. |
+| `Services/Network/ServerConnectionWorker.cs` | WebSocket client to the RelayServer. |
 
-**Key behaviours:**
-- A **Mutex** (`NovaProject.Daemon.Lock`) guarantees only one instance runs at a time. If the Client detects a stale process it kills it before launching a new one.
-- Runs a persistent Named Pipe server loop, accepting one client connection at a time.
-- Responses are queued in a `ConcurrentQueue<DaemonServerResponse>` and flushed asynchronously, decoupling request handling from pipe I/O.
-- A 5-second back-off prevents rapid error loops if the pipe crashes.
+> **Concurrency** – The daemon accepts **one active NamedPipe connection at a time** (single‑desktop‑client model).  Supporting multiple clients would require independent pipe handlers and per‑client state.
 
----
+### NovaProject.RelayServer
+An ASP.NET Core minimal API that hosts a WebSocket endpoint (`/ws`) for message routing.
 
-#### Services
+| File | Responsibility |
+|------|----------------|
+| `Program.cs` | WebApplication setup, `/ws` mapping. |
+| `Security/ServerIdentityProvider.cs` | Loads/generates EC private key from `server_identity.pem`. |
+| `Routing/ClientConnectionHandler.cs` | Handles the 4‑stage handshake and message routing. |
+| `Routing/RelaySessionRegistry.cs` | In‑memory registry of connected clients (`username#tag`). |
 
-| Service | Description |
-|---|---|
-| **`DaemonWorker`** | The core `BackgroundService`. Owns the Named Pipe server (`NovaProject_Pipe`). Runs two concurrent async tasks per connection: one for reading requests and one for writing responses. Dispatches received requests to handler methods and enqueues the resulting responses. Handles `Ping`, `LoadServerList`, `LoadLocalUserList`, `MessageOutbound` request types. The outbound message flow currently rebounds the message back to the UI as a debug echo (real relay forwarding is a stub). |
-| **`DaemonDataService`** | Data access layer on top of EF Core. Provides `SaveMessage`, `GetReceivedMessages`, and `GetSentMessages` operations. Messages are stored in a local SQLite database keyed by sender/recipient `LocalUid` string representations and relay address. `EditMessage` and `DeleteMessage` are declared but not yet implemented. |
+> **Handshake** – Client → ServerHello → ServerProof → ClientAuthProof → ServerAuthAck. After authentication, clients send `DirectMessage` packets that the server forwards to the intended recipient or bounces back if offline.
 
----
+### NovaProject.Client
+Avalonia UI application following MVVM (CommunityToolkit.Mvvm).
 
-#### Database
+| Folder | Purpose |
+|--------|---------|
+| `Services/DaemonBridgeService.cs` | Low‑level NamedPipe IPC, request queue, pipe lifecycle. |
+| `Services/ChatService.cs` | High‑level messaging API consumed by ViewModels. |
+| `CustomControls/` | Reusable UI components (`ChatBody`, `ChatInput`, `UserList`, etc.). |
+| `ViewModels/` | MVVM logic for windows and controls. |
 
-| File | Description |
-|---|---|
-| **`DaemonDbContext`** | EF Core `DbContext` exposing the `Messages` (`DbSet<StoredMessage>`) table. |
-| **`StoredMessage`** | Entity class representing a persisted message, storing timestamp, content, sender/receiver name, tag, relay address, and formatted `To`/`From` strings. |
-| **`Migrations/`** | Auto-generated EF Core migration history. |
-
----
-
-### NovaProject.Core
-
-A shared class library (no executable output) referenced by both the Client and Daemon. Acts as the **contract layer** for the whole solution.
-
----
-
-#### Infrastructure — IPC Contracts (`Infrastructure/Daemon/`)
-
-These types define the JSON shape of all messages exchanged over the Named Pipe.
-
-| Type | Description |
-|---|---|
-| **`DaemonServerRequest`** | DTO sent from Client to Daemon. Carries a `RequestType` enum, an optional `RelayServer` address, and a `Payload` string (JSON sub-document). |
-| **`DaemonServerResponse`** | DTO sent from Daemon to Client. Carries a `ResponseType` enum and a `Payload` string. |
-| **`DaemonRequestType`** | Enum: `Ping`, `LoadServerList`, `LoadLocalUserList`, `LoadUserConversation`, `MessageOutbound` |
-| **`DaemonResponseType`** | Enum: `PingSuccess`, `LoadUserList`, `LoadServerList`, `MessageInbound` |
-
----
-
-#### Infrastructure — Domain Models (`Infrastructure/Local/`)
-
-| Type | Description |
-|---|---|
-| **`LocalUid`** | Immutable `record` representing a user identity: `Name`, `UserName`, `Tag`, and `RelayAddress`. Implements `IEquatable<User>` so it can be compared directly against `User` objects. Its `ToString()` produces a canonical `[Name#Tag@Relay;]` string used as a database key. |
-| **`MessageData`** | Immutable `struct` representing a single message with `Message` text, `Content` (media/rich content, currently unused), `Sender` (`LocalUid`), and `Recipient` (`LocalUid`). |
-
----
-
-#### Infrastructure — UI Abstractions (`Infrastructure/UI/`)
-
-In-memory representations of messages used inside the UI layer.
-
-| Type | Description |
-|---|---|
-| **`MessageIo`** | Base message object held in the UI. Stores `Text`, `Content`, `Sender`, `Recipient`, `Time`, and an `Edited` flag. |
-| **`TextMessage`** | Specialisation of `MessageIo` for plain-text messages. |
-| **`ImageMessage`** | Specialisation of `MessageIo` for image messages. |
-| **`CallNotify`** | Represents a call notification event in the message feed. |
-
----
-
-#### Infrastructure — Shared Entities
-
-| Type | Description |
-|---|---|
-| **`User`** | Full user model with `Name`, `DisplayName`, `Tag`, and `RelayAddress`. |
-| **`ServerData`** | Represents a chat server entry (name, address). |
-| **`UserListDisplayItem`** | Abstract base class used as a common type for items in the sidebar list, allowing `User` and `ServerData` to be displayed in the same collection. |
-
----
-
-#### Services
-
-| Service | Description |
-|---|---|
-| **`Logger`** | Static utility logger using `[CallerMemberName]` and `[CallerFilePath]` attributes to automatically capture call site information without any manual tagging. Writes prefixed lines to `stdout`: `[?]` for info, `[!]` for errors, `[!!!]` for critical. A `WriteLogFile` method is declared but not yet implemented. |
-| **`NotificationService`** | Cross-platform desktop notification wrapper. Uses `FreeDesktopNotificationManager` on Linux and `WindowsNotificationManager` on Windows, with a configurable display duration from `AppGlobalService`. |
-| **`AppGlobalService`** | Holds the currently logged-in `User` and global constants (e.g. `MessageNotificationTime`). |
+> **Startup** – The Client automatically launches the Daemon binary on first run, then connects over the named pipe.
 
 ---
 
 ## IPC Protocol
+All messages are newline‑delimited JSON sent over the local Named Pipe (`NovaApp_Pipe`).  The payloads are defined in `NovaProject.Core.Infrastructure.Daemon`.
 
-All messages are **newline-delimited JSON** sent over a local Named Pipe (`NovaProject_Pipe`).
-
-**Request** (Client → Daemon):
-
+### Request (Client → Daemon)
 ```json
 {
   "RequestType": "MessageOutbound",
   "RelayServer": "",
-  "Payload": "{ \"Message\": \"Hello!\", \"Sender\": { ... }, \"Recipient\": { ... } }"
+  "Payload": "{\"Message\":\"Hello!\",\"Sender\":{\"Name\":\"Alice\",\"Tag\":123,\"RelayAddress\":\"localhost:5050\"},\"Recipient\":{\"Name\":\"Bob\",\"Tag\":456,\"RelayAddress\":\"localhost:5050\"}}"
 }
 ```
 
-**Response** (Daemon → Client):
-
+### Response (Daemon → Client)
 ```json
 {
   "ResponseType": "MessageInbound",
-  "Payload": "{ \"Message\": \"Hello!\", \"Sender\": { ... }, \"Recipient\": { ... } }"
+  "Payload": "{\"Message\":\"Hello!\",\"Sender\":{\"Name\":\"Alice\",\"Tag\":123,\"RelayAddress\":\"localhost:5050\"},\"Recipient\":{\"Name\":\"Bob\",\"Tag\":456,\"RelayAddress\":\"localhost:5050\"}}"
 }
 ```
 
-### Request / Response Type Reference
-
-| Request | Daemon Handler | Response |
-|---|---|---|
-| `Ping` | `RespondToPingRequest` | `PingSuccess` (current time as payload) |
+| Request | Handler | Response |
+|---------|---------|----------|
+| `Ping` | `RespondToPingRequest` | `PingSuccess` (current time) |
 | `LoadServerList` | `RespondToServerListRequest` | `LoadServerList` (JSON list of `ServerData`) |
 | `LoadLocalUserList` | `RespondToUserListRequest` | `LoadUserList` (JSON list of `User`) |
-| `LoadUserConversation` | *(stub)* | — |
-| `MessageOutbound` | `RespondToPrivateMessageOutgoing` | `MessageInbound` (debug echo — real relay is a stub) |
+| `MessageOutbound` | `RespondToPrivateMessageOutgoing` | `MessageInbound` (debug echo – real relay is a stub) |
+
+> **Note** – The current *bounce* logic simply echoes the message back to the UI for debugging.  Real forwarding will be handled by the RelayServer once fully wired.
 
 ---
 
-## Tech Stack
-
-| Area | Technology | Version |
-|---|---|---|
-| UI Framework | [Avalonia UI](https://avaloniaui.net/) | 11.3 |
-| MVVM Toolkit | CommunityToolkit.Mvvm | 8.2 |
-| Target Framework | .NET | 10.0 |
-| Database | SQLite via Entity Framework Core | 10.0 |
-| IPC | .NET Named Pipes (`System.IO.Pipes`) | — |
-| Desktop Notifications | DesktopNotifications | 1.3 |
-| Real-time *(planned)* | ASP.NET Core SignalR Client | 10.0 |
-| Animations | brokiem.Egolds.Avalonia.Xaml.Interactions.Animated | 11.2 |
+## Message Routing & Persistence
+1. **Routing Logic** – When a `DirectMessage` arrives at the RelayServer, it parses the `LocalUid` (`name#tag@server`) and looks up an active session in `RelaySessionRegistry`.  * If found, the message is forwarded to that client’s WebSocket.  * If not, the server bounces the message back to the sender.
+2. **Persistence** – The Daemon stores messages per unlocked profile in a local SQLite vault encrypted with e_sqlcipher.  `LocalVaultDataService` exposes CRUD operations (`SaveMessage`, `GetReceivedMessages`, etc.).  Messages are queried by conversation ID (combination of sender/recipient UIDs).  No additional end‑to‑end encryption is implemented yet.
+3. **Placeholder Data** – The UI uses static collections: `PlaceHolderData.PlaceholderUserData` (`SAMPLE_USER_001–010`) and `PlaceHolderData.PlaceHolderServerData` (`Example_Server_001–008`).  These are stubs until real data sources (e.g., a remote API) are integrated.
 
 ---
 
-## Prerequisites
+## Configuration & Flexibility
+| Setting | Current Value | Notes |
+|---------|---------------|-------|
+| Named Pipe Name | `NovaApp_Pipe` | Hardcoded in both Client and Daemon. |
+| Relay WebSocket URL | `ws://localhost:5050/ws` | Hardcoded; no external config file yet. |
+| Logging | Console via `NovaLogger`; `appsettings.json` for log level | No file logging implemented. |
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+> **Future Work** – Introduce a configuration schema (JSON/YAML) to allow:
+> * Multiple relay servers
+> * Custom pipe names
+> * TLS/SSL settings for WebSocket
+
+---
+
+## Concurrency & Lifecycle
+* The Daemon accepts **one NamedPipe connection at a time**, matching the single‑desktop‑client model.  If you need multiple concurrent clients, you’ll have to add per‑client pipe handlers and isolate UI state.
+* **Daemon lifecycle** – `DaemonWorker` inherits from `BackgroundService`.  * On client disconnect or crash, the pipe loop closes and resets to wait for a new connection.  * The Daemon keeps its active profile/vault state in memory; it does not reset on reconnect.
+* If the Daemon process stops, the Client loses IPC until it restarts.
+
+---
+
+## Security & Key Management
+* **Server Identity** – `ServerIdentityProvider` loads a private EC key from `server_identity.pem`.  The public key and fingerprint are exposed to clients during handshake.
+* **Password Hashing** – Argon2id (`Konscious.Security.Cryptography.Argon2`) is used for deriving vault keys and verifying passwords.
+* **Vault Encryption** – Each profile’s SQLite database is encrypted with e_sqlcipher using a derived hex key.
+* **Key Rotation / OS‑Level Secrets** – Not yet implemented; future work will include automatic rotation and secure storage (e.g., Windows Credential Manager, macOS Keychain).
+
+---
+
+## Error Handling & Recovery
+| Condition | Daemon Action | Client Reaction |
+|-----------|---------------|-----------------|
+| `AuthFailed` or `VaultTamper` | Log failure, send `DaemonResponseType` over pipe | UI shows error dialog; does not auto‑wipe data |
+| Pipe disconnect | Loop to accept new connection | Client attempts reconnect after a short back‑off |
+| Relay message delivery failure | Bounce back to sender (debug echo) | UI receives inbound message |
+
+> **Note** – Full lock/recovery flows are not yet fleshed out.
+
+---
+
+## Testing & CI
+* No unit or integration tests exist at the moment.  Manual testing is performed by running the Client, Daemon, and RelayServer locally and verifying:
+  * Named pipe handshake
+  * WebSocket handshake
+  * Message bounce flow (client → daemon → relay → client)
+* **Future Plan** – Add:
+  * Core library unit tests (model validation, encryption helpers)
+  * Integration tests for IPC (using `NamedPipeServerStream` mocks)
+  * CI pipeline with GitHub Actions
+
+---
+
+## Logging
+* `NovaLogger` writes to the console (`stdout`) using `[?]`, `[!]`, and `[!!!]` prefixes.  A `WriteLogFile()` method is declared but not yet implemented.  Future work: persist logs to disk (e.g., `%LOCALAPPDATA%/NovaApp/logs/*.log`).
+
+---
+
+## Deployment & Packaging
+* Currently, there are **no installers, Dockerfiles, or CI/CD pipelines**.  Local development runs directly from the IDE (`dotnet run`).  Future deployment strategy:
+  * `dotnet publish -c Release -r linux-x64 --self-contained true`
+  * Package as a system service (systemd on Linux, Windows Service)
+  * Docker container for the RelayServer
 
 ---
 
 ## Build & Run
-
-> **Important:** Build the **Daemon first**. The Client has a post-build MSBuild target that copies the Daemon binary into its output directory under `Daemon/`. If the Daemon is not built first, the Client won't be able to launch it.
+> **Prerequisites** – [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 ```bash
 # 1. Restore all dependencies
 dotnet restore
 
-# 2. Build the Daemon
+# 2. Build the Daemon first (Client copies it automatically)
 dotnet build NovaProject.Daemon/NovaProject.Daemon.csproj
 
-# 3. Build and run the Client
+# 3. Run the Client (it will spawn the Daemon on first start)
 dotnet run --project NovaProject.Client/NovaProject.Client.csproj
 ```
 
-The Client automatically spawns the Daemon process on first launch. No manual Daemon startup is required.
+> **Manual Startup** – If you prefer to run components separately:
+>
+> ```bash
+> # Start RelayServer
+> dotnet run --project NovaProject.RelayServer/NovaProject.RelayServer.csproj
+>
+> # Start Daemon (in a separate terminal)
+> dotnet run --project NovaProject.Daemon/NovaProject.Daemon.csproj
+>
+> # Then start Client
+> dotnet run --project NovaProject.Client/NovaProject.Client.csproj
+> ```
 
 ---
 
-## Project Status
+## Known Issues / TODOs
+| Area | Issue | Status |
+|------|-------|--------|
+| IPC | Only one NamedPipe client supported | 🚧 Add per‑client handlers |
+| Relay | Message forwarding stubbed (bounce only) | 🚧 Implement real routing |
+| Persistence | Vault write path implemented, but not wired to UI | 🚧 Wire `LocalVaultDataService` into `ChatService` |
+| Security | No key rotation / OS secret storage | 🚧 Add secure key handling |
+| Logging | File logging missing | 🚧 Implement `NovaLogger.WriteLogFile()` |
+| Tests | None | 🚧 Add unit & integration tests |
+| CI | No pipeline | 🚧 Create GitHub Actions workflow |
 
-The project is in **active early development**. Core IPC plumbing and UI scaffolding are functional, but several features are stubs:
+---
 
-| Feature | Status |
-|---|---|
-| Named Pipe IPC (Client ↔ Daemon) | ✅ Working |
-| User & server list loading | ✅ Working (placeholder data) |
-| Chat UI (bubbles, input, titlebar) | ✅ Scaffolded |
-| Message send / receive (local echo) | ✅ Debug echo working |
-| Message persistence (SQLite) | 🚧 Schema defined, write path implemented, not yet wired up |
-| Relay server forwarding | 🚧 Stub (`ForwardMessageToRelay` logs only) |
-| `LoadUserConversation` request | 🚧 Not yet handled by Daemon |
-| SignalR real-time relay | 🚧 Dependency added, not yet integrated |
-| `Logger.WriteLogFile()` | 🚧 Not implemented |
-| Call support | 🚧 Event plumbing exists, UI/logic not implemented |
+## Contribution Guidelines
+1. **Fork** the repository and create a feature branch (`git checkout -b feat/your-feature`).  
+2. Follow the existing code style (C# 12, .NET 10 conventions).  
+3. Add unit tests for any new logic you introduce.  
+4. Update documentation if you add or modify public APIs.  
+5. Submit a pull request with clear description of changes and rationale.
 
 ---
 
 ## License
-
-*TBA*
+*To be added.*
