@@ -45,25 +45,28 @@ The Client and Daemon are separate OS processes that communicate over a local na
 
 ```mermaid
 flowchart TD
-    subgraph Client[Client (Avalonia UI)]
-        A1[MainWindow] --> B1[ViewModels]
-        B1 --> C1[ChatService]
-        C1 --> D1[DaemonBridgeService]
-        D1 --> E1[NamedPipe: NovaApp_Pipe]
+    subgraph Client["Client (Avalonia UI)"]
+        A1["MainWindow"] --> B1["ViewModels"]
+        B1 --> C1["ChatService"]
+        C1 --> D1["DaemonBridgeService"]
+        D1 --> E1["NamedPipe: NovaApp_Pipe"]
     end
 
-    subgraph Daemon[Daemon (BackgroundService)]
-        E2[NamedPipeServer] --> F2[DaemonWorker]
-        F2 --> G2[UserVaultManager]
-        G2 --> H2[LocalVaultDataService]
-        F2 --> I2[ServerConnectionWorker]
-        I2 --> J2[RelayServer via WebSocket]
+    subgraph Daemon["Daemon (BackgroundService)"]
+        E2["NamedPipeServer"] --> F2["DaemonWorker"]
+        F2 --> G2["UserVaultManager"]
+        G2 --> H2["LocalVaultDataService"]
+        F2 --> I2["ServerConnectionWorker"]
+        I2 --> J2["RelayServer via WebSocket"]
     end
 
-    subgraph RelayServer[Relay Server (ASP.NET Core)]
-        J3[WebSocket Endpoint /ws] --> K3[ClientConnectionHandler]
-        K3 --> L3[RelaySessionRegistry]
+    subgraph RelayServer["Relay Server (ASP.NET Core)"]
+        J3["WebSocket Endpoint /ws"] --> K3["ClientConnectionHandler"]
+        K3 --> L3["RelaySessionRegistry"]
     end
+
+    E1 -.->|IPC| E2
+    J2 -.->|WSS| J3
 ```
 
 * **Named Pipe** – JSON‑line messages (`DaemonServerRequest` ↔ `DaemonServerResponse`).
