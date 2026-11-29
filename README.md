@@ -44,29 +44,43 @@ The Client and Daemon are separate OS processes that communicate over a local na
 ## Architecture Overview
 
 ```mermaid
-flowchart TD
-    subgraph Client["Client (Avalonia UI)"]
-        A1["MainWindow"] --> B1["ViewModels"]
-        B1 --> C1["ChatService"]
-        C1 --> D1["DaemonBridgeService"]
-        D1 --> E1["NamedPipe: NovaApp_Pipe"]
+flowchart LR
+    subgraph ClientProc["Client Process · Avalonia UI"]
+        direction TB
+        UI["MainWindow & ViewModels"]
+        ChatSvc["ChatService"]
+        Bridge["DaemonBridgeService"]
+        UI --> ChatSvc --> Bridge
     end
 
-    subgraph Daemon["Daemon (BackgroundService)"]
-        E2["NamedPipeServer"] --> F2["DaemonWorker"]
-        F2 --> G2["UserVaultManager"]
-        G2 --> H2["LocalVaultDataService"]
-        F2 --> I2["ServerConnectionWorker"]
-        I2 --> J2["RelayServer via WebSocket"]
+    subgraph DaemonProc["Daemon Process · BackgroundService"]
+        direction TB
+        PipeSrv["NamedPipeServer"]
+        Worker["DaemonWorker"]
+        Vault["UserVaultManager<br/><i>LocalVaultDataService</i>"]
+        RelayClient["ServerConnectionWorker"]
+
+        PipeSrv <--> Worker
+        Worker <--> Vault
+        Worker <--> RelayClient
     end
 
-    subgraph RelayServer["Relay Server (ASP.NET Core)"]
-        J3["WebSocket Endpoint /ws"] --> K3["ClientConnectionHandler"]
-        K3 --> L3["RelaySessionRegistry"]
+    subgraph ServerProc["Relay Server · ASP.NET Core"]
+        direction TB
+        WS["/ws Endpoint"]
+        Handler["ClientConnectionHandler"]
+        Registry["RelaySessionRegistry"]
+
+        WS <--> Handler <--> Registry
     end
 
-    E1 -.->|IPC| E2
-    J2 -.->|WSS| J3
+    Bridge <==>|"IPC · Named Pipe<br/>(NovaApp_Pipe)"| PipeSrv
+    RelayClient <==>|"E2EE Payload<br/>(WSS)"| WS
+
+    Core(["<b>Core Library</b><br/>Shared DTOs · Crypto Primitives · Protocol Contracts"])
+    Core -.- ClientProc
+    Core -.- DaemonProc
+    Core -.- ServerProc
 ```
 
 * **Named Pipe** – JSON‑line messages (`DaemonServerRequest` ↔ `DaemonServerResponse`).
@@ -178,16 +192,15 @@ All messages are newline‑delimited JSON sent over the local Named Pipe (`NovaA
 | Relay WebSocket URL | `ws://localhost:5050/ws` | Hardcoded; no external config file yet. |
 | Logging | Console via `NovaLogger`; `appsettings.json` for log level | No file logging implemented. |
 
-> **Future Work** – Introduce a configuration schema (JSON/YAML) to allow:
-> * Multiple relay servers
-> * Custom pipe names
-> * TLS/SSL settings for WebSocket
+> **Future Work**
+> * Introduce a configuration interface for Relay server Settings (Console live config or web interface + persistance)
+> * Allow the client to connect to more than one relay server
 
 ---
 
 ## Concurrency & Lifecycle
-* The Daemon accepts **one NamedPipe connection at a time**, matching the single‑desktop‑client model.  If you need multiple concurrent clients, you’ll have to add per‑client pipe handlers and isolate UI state.
-* **Daemon lifecycle** – `DaemonWorker` inherits from `BackgroundService`.  * On client disconnect or crash, the pipe loop closes and resets to wait for a new connection.  * The Daemon keeps its active profile/vault state in memory; it does not reset on reconnect.
+* The Daemon accepts **one NamedPipe connection at a time**, matching the single‑desktop‑client model.
+* **Daemon lifecycle** – `DaemonWorker` inherits from `BackgroundService`.  * On client disconnect or crash, the pipe loop closes and resets to wait for a new connection.  * The Daemon keeps its active profile/vault state in memory; it does not reset on reconnect for now.
 * If the Daemon process stops, the Client loses IPC until it restarts.
 
 ---
@@ -196,14 +209,14 @@ All messages are newline‑delimited JSON sent over the local Named Pipe (`NovaA
 * **Server Identity** – `ServerIdentityProvider` loads a private EC key from `server_identity.pem`.  The public key and fingerprint are exposed to clients during handshake.
 * **Password Hashing** – Argon2id (`Konscious.Security.Cryptography.Argon2`) is used for deriving vault keys and verifying passwords.
 * **Vault Encryption** – Each profile’s SQLite database is encrypted with e_sqlcipher using a derived hex key.
-* **Key Rotation / OS‑Level Secrets** – Not yet implemented; future work will include automatic rotation and secure storage (e.g., Windows Credential Manager, macOS Keychain).
+* **Key Rotation / OS‑Level Secrets** – Not yet implemented/planned.
 
 ---
 
 ## Error Handling & Recovery
 | Condition | Daemon Action | Client Reaction |
 |-----------|---------------|-----------------|
-| `AuthFailed` or `VaultTamper` | Log failure, send `DaemonResponseType` over pipe | UI shows error dialog; does not auto‑wipe data |
+| `AuthFailed` or `VaultTamper` | Log failure, send `DaemonResponseType` over pipe | (Ignored by the client for now.) |
 | Pipe disconnect | Loop to accept new connection | Client attempts reconnect after a short back‑off |
 | Relay message delivery failure | Bounce back to sender (debug echo) | UI receives inbound message |
 
@@ -216,10 +229,6 @@ All messages are newline‑delimited JSON sent over the local Named Pipe (`NovaA
   * Named pipe handshake
   * WebSocket handshake
   * Message bounce flow (client → daemon → relay → client)
-* **Future Plan** – Add:
-  * Core library unit tests (model validation, encryption helpers)
-  * Integration tests for IPC (using `NamedPipeServerStream` mocks)
-  * CI pipeline with GitHub Actions
 
 ---
 
@@ -268,22 +277,11 @@ dotnet run --project NovaProject.Client/NovaProject.Client.csproj
 ## Known Issues / TODOs
 | Area | Issue | Status |
 |------|-------|--------|
-| IPC | Only one NamedPipe client supported | 🚧 Add per‑client handlers |
 | Relay | Message forwarding stubbed (bounce only) | 🚧 Implement real routing |
+| Daemon | Daemon handles only one relay connection at a time | 🚧 Implement multiple server connections |
 | Persistence | Vault write path implemented, but not wired to UI | 🚧 Wire `LocalVaultDataService` into `ChatService` |
-| Security | No key rotation / OS secret storage | 🚧 Add secure key handling |
 | Logging | File logging missing | 🚧 Implement `NovaLogger.WriteLogFile()` |
 | Tests | None | 🚧 Add unit & integration tests |
-| CI | No pipeline | 🚧 Create GitHub Actions workflow |
-
----
-
-## Contribution Guidelines
-1. **Fork** the repository and create a feature branch (`git checkout -b feat/your-feature`).  
-2. Follow the existing code style (C# 12, .NET 10 conventions).  
-3. Add unit tests for any new logic you introduce.  
-4. Update documentation if you add or modify public APIs.  
-5. Submit a pull request with clear description of changes and rationale.
 
 ---
 
