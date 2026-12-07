@@ -110,7 +110,7 @@ public class ChatService
     private void OnBridgeMessageReceived(object? sender, MessageData message)
     {
         var conversationContext = LocalUid.Parse(message.ConversationId);
-        NovaLogger.LogInfo($"Received message {message.Content} from {message.ConversationId}");
+        NovaLogger.LogInfo($"Received message from {message.ConversationId}");
         Dispatcher.UIThread.Post(() =>
         {
             if (_loadedChats.TryGetValue(conversationContext, out var chat))

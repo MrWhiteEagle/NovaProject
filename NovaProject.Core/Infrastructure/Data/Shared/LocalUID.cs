@@ -15,6 +15,14 @@ public record LocalUid(
         return this.ToString() == other?.ToString();
     }
 
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(
+            Name?.ToLowerInvariant(),
+            Tag?.ToLowerInvariant(),
+            RelayAddress?.ToLowerInvariant());
+    }
+
     public override string ToString() => $"[{Name}#{Tag}@{RelayAddress};]";
 
     public static LocalUid Parse(string input)
