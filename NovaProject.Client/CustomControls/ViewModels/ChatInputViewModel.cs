@@ -36,7 +36,8 @@ public partial class ChatInputViewModel : ViewModelBase
         {
             Content = InputText,
             ConversationId = _conversationIdContext.ToString(),
-            IsOutbound = true
+            IsOutbound = true,
+            Timestamp = DateTime.Now
         };
         
         _chatService.SendMessage(message);

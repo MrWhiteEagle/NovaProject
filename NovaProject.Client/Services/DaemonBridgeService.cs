@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NovaProject.Core.Infrastructure;
 using NovaProject.Core.Infrastructure.DaemonIO;
 using NovaProject.Core.Infrastructure.Data.Shared;
+using NovaProject.Core.Infrastructure.Data.Shared.DTOs;
 using NovaProject.Core.Infrastructure.Local;
 using NovaProject.Core.Services;
 
@@ -45,7 +46,7 @@ public class DaemonBridgeService
     public event EventHandler<bool>? ConnectionStateChanged;
     public event EventHandler<List<LocalUid>>? UserListReceived;
     public event EventHandler<List<ServerData>>? ServerListReceived;
-    public event EventHandler<List<MessageData>>? ConversationReceived;
+    public event EventHandler<ConversationHistoryDto>? ConversationReceived;
     public event EventHandler<MessageData>? MessageReceived;
     public event EventHandler<string>? AuthenticationSuccess;
     public event EventHandler<string>? AuthenticationFailure;
@@ -210,13 +211,13 @@ public class DaemonBridgeService
                 ServerListReceived?.Invoke(this, servers);
                 break;
             case DaemonResponseType.LoadUserConversation:
-                var conversation = JsonSerializer.Deserialize<List<MessageData>>(response.Payload, _serializerOptions);
-                if (conversation == null || conversation.Count == 0)
+                var historyDto = JsonSerializer.Deserialize<ConversationHistoryDto>(response.Payload, _serializerOptions);
+                if (historyDto == null || string.IsNullOrWhiteSpace(historyDto.ConversationContext))
                 {
-                    NovaLogger.LogError("Received empty or null Conversation");
+                    NovaLogger.LogError("Received null Conversation or invalid context");
                     return;
                 }
-                ConversationReceived?.Invoke(this, conversation);
+                ConversationReceived?.Invoke(this, historyDto);
                 break;
             case DaemonResponseType.MessageInbound:
                 var msg = JsonSerializer.Deserialize<MessageData>(response.Payload, _serializerOptions);

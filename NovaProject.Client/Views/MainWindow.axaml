@@ -144,13 +144,6 @@
                             </DataTemplate>
                         </ContentControl.DataTemplates>
                     </ContentControl>
-                    <cc:ChatBody
-                        x:Name="ChatBody"
-                        Grid.Row="0"
-                        Grid.RowSpan="3"
-                        ZIndex="0"
-                        DataContext="{Binding Body}">
-                    </cc:ChatBody>
                     <cc:ChatInput
                         x:Name="ChatField"
                         Grid.Row="2"

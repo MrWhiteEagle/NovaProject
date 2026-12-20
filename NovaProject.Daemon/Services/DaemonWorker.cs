@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Threading.Channels;
 using NovaProject.Core.Infrastructure.DaemonIO;
 using NovaProject.Core.Infrastructure.Data.Shared;
+using NovaProject.Core.Infrastructure.Data.Shared.DTOs;
 using NovaProject.Core.Infrastructure.Local;
 using NovaProject.Core.Services;
 using NovaProject.Daemon.Database;
@@ -16,21 +17,18 @@ namespace NovaProject.Daemon.Services;
 public class DaemonWorker(UserProfileService profileService, UserVaultManager vaultManager, LocalVaultDataService vaultDataService) : BackgroundService
 {
     private const string PipeName = "NovaApp_Pipe";
-    private readonly UserProfileService _profileService = profileService;
-    private readonly UserVaultManager _vaultManager = vaultManager;
-    private readonly LocalVaultDataService _vaultDataService = vaultDataService;
 
     private ServerConnectionWorker? _serverWorker;
     private readonly ECDsa _clientKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     
-    private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
     
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         NovaLogger.LogInfo("Daemon Worker Service Started.");
         
         // Initialize master Registry
-        await _profileService.InitializeAsync();
+        await profileService.InitializeAsync();
         
         
         while (!stoppingToken.IsCancellationRequested)
@@ -204,7 +202,7 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
                 return;
             }
 
-            var result = await _profileService.UnlockProfileAsync(credentials.Username, credentials.Password);
+            var result = await profileService.UnlockProfileAsync(credentials.Username, credentials.Password);
 
             switch (result.Status)
             {
@@ -251,7 +249,7 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
                 return;
             }
 
-            var result = await _profileService.RegisterUserAsync(credentials.Username, credentials.Password);
+            var result = await profileService.RegisterUserAsync(credentials.Username, credentials.Password);
 
             if (result.Status == ProfileAccessStatus.Success)
             {
@@ -316,7 +314,7 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
             
             NovaLogger.LogInfo($"Getting User conversation: {conversationId}");
         
-            var dbResult = await _vaultDataService.GetMessagesAsync(conversationId, AppGlobalService.MessageHistoryLimit);
+            var dbResult = await vaultDataService.GetMessagesAsync(conversationId, AppGlobalService.MessageHistoryLimit);
         
             var conversation = dbResult.Select(
                     m => new MessageData
@@ -327,11 +325,12 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
                         Timestamp = m.TimeStamp
                     })
                 .ToList();
+            var historyDto = new ConversationHistoryDto(conversationId, conversation);
 
             await responseWriter.WriteAsync(
                 new DaemonServerResponse(
                     DaemonResponseType.LoadUserConversation,
-                    JsonSerializer.Serialize(conversation, JsonOptions)), ct);
+                    JsonSerializer.Serialize(historyDto, JsonOptions)), ct);
         }
         catch (Exception ex)
         {

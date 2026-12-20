@@ -8,6 +8,7 @@ using NovaProject.Client.CustomControls.ViewModels;
 using NovaProject.Core.Infrastructure;
 using NovaProject.Core.Infrastructure.DaemonIO;
 using NovaProject.Core.Infrastructure.Data.Shared;
+using NovaProject.Core.Infrastructure.Data.Shared.DTOs;
 using NovaProject.Core.Services;
 
 namespace NovaProject.Client.Services;
@@ -117,7 +118,6 @@ public class ChatService
             {
                 chat.Messages.Add(message);
                 NovaLogger.LogInfo($"Chat {conversationContext} now has {chat.Messages.Count} messages");
-                //TODO: IMPLEMENT CHATBODY UNREAD COUNT
             }
             else
             {
@@ -126,14 +126,15 @@ public class ChatService
         });
     }
 
-    private void OnBridgeConversationLoaded(object? sender, List<MessageData> messages)
+    private void OnBridgeConversationLoaded(object? sender, ConversationHistoryDto historyDto)
     {
-        var uid = LocalUid.Parse(messages[0].ConversationId);
+        var uid = LocalUid.Parse(historyDto.ConversationContext);
         Dispatcher.UIThread.Post(() => 
         {
             if (_loadedChats.TryGetValue(uid, out var chat))
             {
-                chat.UpdateChatHistory(messages);
+                NovaLogger.LogInfo($"Updated chat history for {historyDto.ConversationContext}");
+                chat.UpdateChatHistory(historyDto.Messages);
             }
             else
             {
@@ -183,7 +184,9 @@ public class ChatService
         }
         _bridge.LoadConversation(localUid);
         NovaLogger.LogInfo($"Loading conversation {localUid}");
-        return new ChatBodyViewModel(localUid, this);
+        var newChat = new ChatBodyViewModel(localUid, this);
+        _loadedChats.Add(localUid, newChat);
+        return newChat;
     }
     public void SendMessage(MessageData msg)
     {

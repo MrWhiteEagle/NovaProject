@@ -25,12 +25,14 @@ public partial class ChatBodyViewModel : ViewModelBase
         _conversationRecipientContext = conversationRecipientContext;
     }
 
-    public void UpdateChatHistory(List<MessageData>? messages)
+    public void UpdateChatHistory(List<MessageData> messages)
     {
-        if (messages?.FirstOrDefault().ConversationId != _conversationRecipientContext.ToString()) return;
-        NovaLogger.LogInfo("Received a chatbody conversatio update for: " + _conversationRecipientContext.ToString());
+        NovaLogger.LogInfo("Received a chatbody conversation update for: " + _conversationRecipientContext.ToString());
         Messages.Clear();
-        Messages = new ObservableCollection<MessageData>(messages);
+        foreach (var message in messages)
+        {
+            Messages.Add(message);
+        }
         IsConversationLoaded = true;
     }
 }
