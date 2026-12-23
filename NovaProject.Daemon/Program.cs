@@ -1,8 +1,7 @@
-using NovaProject.Core.Services;
 using NovaProject.Daemon.Database;
 using NovaProject.Daemon.Services;
 using NovaProject.Daemon.Services.Database;
-using SQLitePCL;
+using NovaProject.Daemon.Services.Security;
 
 namespace NovaProject.Daemon;
 
@@ -36,6 +35,7 @@ public class Program
 
             builder.Services.AddSingleton(new MasterRegistryDbContext(registryPath));
             builder.Services.AddSingleton(new UserVaultManager(appData));
+            builder.Services.AddSingleton<MessageCryptoService>();
             builder.Services.AddSingleton<UserProfileService>();
             builder.Services.AddSingleton<LocalVaultDataService>();
 

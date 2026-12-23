@@ -10,7 +10,8 @@ public static class NovaLogger
         [CallerFilePath] string path="N/A")
     {
         path = Path.GetFileNameWithoutExtension(path);
-        string log = $"[?][{path}.{membername}] {msg}";
+        // string log = $"[?][{path}.{membername}] {msg}";
+        string log = $"[?] {msg}";
         _logs.Add(log);
         Console.WriteLine(log);
     }
@@ -20,7 +21,8 @@ public static class NovaLogger
         [CallerFilePath] string path="N/A")
     {
         path = Path.GetFileNameWithoutExtension(path);
-        string log = $"[!][{path}.{membername}] {msg}";
+        // string log = $"[!][{path}.{membername}] {msg}";
+        string log = $"[!] {msg}";
         _logs.Add(log);
         Console.WriteLine(log);
     }

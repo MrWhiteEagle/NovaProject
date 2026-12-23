@@ -6,6 +6,7 @@ public enum WirePacketType
     ServerProof = 2,
     ClientAuthProof = 3,
     ServerAuthAck = 4,
+    MessageAck = 5,
     
     DirectMessage = 10,
     DeliveryError = 11
@@ -41,3 +42,13 @@ public record ServerAuthAckDto(
     bool Success,
     string? ErrorMessage = null
 );
+
+public record RelayEnvelopeDto(
+    string MessageId,
+    string SenderHandle,
+    string RecipientHandle,
+    string EncryptedPayload,
+    DateTimeOffset CreatedAt);
+
+public record MessageAckDto(
+    string MessageId);

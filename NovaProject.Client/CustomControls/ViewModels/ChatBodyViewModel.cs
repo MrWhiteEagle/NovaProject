@@ -27,7 +27,6 @@ public partial class ChatBodyViewModel : ViewModelBase
 
     public void UpdateChatHistory(List<MessageData> messages)
     {
-        NovaLogger.LogInfo("Received a chatbody conversation update for: " + _conversationRecipientContext.ToString());
         Messages.Clear();
         foreach (var message in messages)
         {

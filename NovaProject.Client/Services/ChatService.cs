@@ -48,7 +48,7 @@ public class ChatService
         _bridge.UserListReceived += OnBridgeUserListReceived;
         _bridge.ServerListReceived += OnBridgeServerListReceived;
         
-        NovaLogger.LogInfo("ChatService initialized");
+        NovaLogger.LogInfo("[CHAT SERVICE] ChatService initialized");
     }
 
     #region Event Chaining
@@ -111,17 +111,15 @@ public class ChatService
     private void OnBridgeMessageReceived(object? sender, MessageData message)
     {
         var conversationContext = LocalUid.Parse(message.ConversationId);
-        NovaLogger.LogInfo($"Received message from {message.ConversationId}");
         Dispatcher.UIThread.Post(() =>
         {
             if (_loadedChats.TryGetValue(conversationContext, out var chat))
             {
                 chat.Messages.Add(message);
-                NovaLogger.LogInfo($"Chat {conversationContext} now has {chat.Messages.Count} messages");
             }
             else
             {
-                NovaLogger.LogError($"Conversation {conversationContext} not found");
+                NovaLogger.LogError($"[CHAT SERVICE] Received message for nonexistent {conversationContext}.");
             }
         });
     }
@@ -133,12 +131,11 @@ public class ChatService
         {
             if (_loadedChats.TryGetValue(uid, out var chat))
             {
-                NovaLogger.LogInfo($"Updated chat history for {historyDto.ConversationContext}");
                 chat.UpdateChatHistory(historyDto.Messages);
             }
             else
             {
-                NovaLogger.LogError($"Received chat history for an unrequested and unloaded conversation with id {uid}");
+                NovaLogger.LogError($"[CHAT SERVICE] Received chat history for an unrequested and unloaded conversation with id {uid}");
             }
         });
     }
@@ -178,12 +175,8 @@ public class ChatService
     public ChatBodyViewModel LoadConversation(LocalUid localUid)
     {
         if (_loadedChats.TryGetValue(localUid, out var chat))
-        {
-            NovaLogger.LogInfo("Returned existing chat body");
             return chat;
-        }
         _bridge.LoadConversation(localUid);
-        NovaLogger.LogInfo($"Loading conversation {localUid}");
         var newChat = new ChatBodyViewModel(localUid, this);
         _loadedChats.Add(localUid, newChat);
         return newChat;
@@ -192,13 +185,11 @@ public class ChatService
     {
         if (!IsAuthenticated || CurrentProfileId == null)
         {
-            NovaLogger.LogError($"User {CurrentProfileId} is not authenticated");
+            NovaLogger.LogError($"[CHAT SERVICE] User {CurrentProfileId} is not authenticated, cannot send message.");
             return;
         }
         
         OnBridgeMessageReceived(this, msg);
-        NovaLogger.LogInfo($"Sending message {msg.Content} to  {msg.ConversationId} ");
-        
         _bridge.SendMessage(msg);
     }
     

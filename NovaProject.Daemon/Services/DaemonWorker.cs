@@ -7,14 +7,16 @@ using NovaProject.Core.Infrastructure.DaemonIO;
 using NovaProject.Core.Infrastructure.Data.Shared;
 using NovaProject.Core.Infrastructure.Data.Shared.DTOs;
 using NovaProject.Core.Infrastructure.Local;
+using NovaProject.Core.Infrastructure.Network;
 using NovaProject.Core.Services;
 using NovaProject.Daemon.Database;
 using NovaProject.Daemon.Services.Database;
 using NovaProject.Daemon.Services.Network;
+using NovaProject.Daemon.Services.Security;
 
 namespace NovaProject.Daemon.Services;
 
-public class DaemonWorker(UserProfileService profileService, UserVaultManager vaultManager, LocalVaultDataService vaultDataService) : BackgroundService
+public class DaemonWorker(UserProfileService profileService, UserVaultManager vaultManager, LocalVaultDataService vaultDataService, MessageCryptoService msgCryptoService) : BackgroundService
 {
     private const string PipeName = "NovaApp_Pipe";
 
@@ -25,7 +27,7 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
     
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        NovaLogger.LogInfo("Daemon Worker Service Started.");
+        NovaLogger.LogInfo("[DAEMON] Daemon Worker Service Started.");
         
         // Initialize master Registry
         await profileService.InitializeAsync();
@@ -43,9 +45,9 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
                     PipeTransmissionMode.Byte,
                     PipeOptions.Asynchronous);
                 
-                NovaLogger.LogInfo("Daemon waiting for client connection...");
+                NovaLogger.LogInfo("[DAEMON -> CLIENT] Daemon waiting for client connection...");
                 await pipeServer.WaitForConnectionAsync(stoppingToken);
-                NovaLogger.LogInfo("Client connected.");
+                NovaLogger.LogInfo("[DAEMON -> CLIENT] Client connected.");
                 
                 var responseChannel = Channel.CreateUnbounded<DaemonServerResponse>(new UnboundedChannelOptions()
                 {
@@ -73,11 +75,11 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
-                NovaLogger.LogInfo("Daemon worker stopped, cancelling operations...");
+                NovaLogger.LogInfo("[DAEMON] Daemon worker stopped, cancelling operations...");
             }
             catch (Exception ex)
             {
-                NovaLogger.LogError($"Error in daemon pipe loop: {ex.Message}");
+                NovaLogger.LogError($"[DAEMON] Error in daemon pipe loop: {ex.Message}");
                 //Rapid fire prevention
                 await Task.Delay(2000, stoppingToken);
             }
@@ -100,7 +102,7 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
                 var request = JsonSerializer.Deserialize<DaemonServerRequest>(line, JsonOptions);
                 if (request == null)
                 {
-                    NovaLogger.LogError("Deserialized Daemon Request was null.");
+                    NovaLogger.LogError("[DAEMON] Received a null request from client.");
                     continue;
                 }
 
@@ -108,7 +110,7 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
             }
             catch (Exception ex)
             {
-                NovaLogger.LogError($"Failed to parse or process request: {ex.Message}");
+                NovaLogger.LogError($"[DAEMON] Failed to parse or process request: {ex.Message}");
             }
         }
     }
@@ -126,7 +128,6 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
             {
                 var json = JsonSerializer.Serialize(response, JsonOptions);
                 await writer.WriteLineAsync(json.AsMemory(), ct);
-                NovaLogger.LogInfo($"Daemon sent: {response.ResponseType}");
             }
         }
     }
@@ -136,7 +137,6 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
         ChannelWriter<DaemonServerResponse> responseWriter,
         CancellationToken ct)
     {
-        NovaLogger.LogInfo("Daemon Responding to " + request.RequestType);
         switch (request.RequestType)
         {
             case DaemonRequestType.Ping: 
@@ -181,7 +181,7 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
                 break;
             
             default:
-                NovaLogger.LogInfo($"Unhandled request type: {request.RequestType}");
+                NovaLogger.LogInfo($"[DAEMON] Unhandled request type from client: {request.RequestType}");
                 break;
             }
     }
@@ -212,7 +212,6 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
                     await ConnectToRelayServerAsync(credentials.Username, responseWriter, ct);
                     break;
                 case ProfileAccessStatus.IntegrityCheckFail:
-                    NovaLogger.LogCritical($"Vault integrity check failed for {credentials.Username}!");
                     await responseWriter.WriteAsync(
                         new DaemonServerResponse(DaemonResponseType.VaultTamper,
                             "Vault Integrity Check Failed. Potential disk corruption or tampering."), ct);
@@ -220,7 +219,6 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
                 case ProfileAccessStatus.InvalidPassword:
                 case ProfileAccessStatus.NotFound:
                 default:
-                    NovaLogger.LogInfo($"Login attempt failed for {credentials.Username}!");
                     await responseWriter.WriteAsync(
                         new DaemonServerResponse(DaemonResponseType.AuthFailed,
                             $"Invalid credentials for {credentials.Username}!"), ct);
@@ -229,7 +227,7 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
         }
         catch (Exception ex)
         {
-            NovaLogger.LogError($"Login failed: {ex.Message}");
+            NovaLogger.LogError($"[DAEMON] Login failed with exception: {ex.Message}");
             await responseWriter.WriteAsync(new DaemonServerResponse(DaemonResponseType.AuthFailed, "An error occured during authentication!"), ct);
         }
     }
@@ -264,7 +262,6 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
         }
         catch (Exception ex)
         {
-            NovaLogger.LogError($"Registration failed: {ex.Message}");
             await responseWriter.WriteAsync(new DaemonServerResponse(DaemonResponseType.RegisterFail, $"An error occured during registration: {ex.Message}"), ct);
         }
     }
@@ -277,18 +274,15 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
         try
         {
             var payload = JsonSerializer.Deserialize<MessageData>(request.Payload, JsonOptions);
-            
             //TODO: Implement DB persistence
-
             if (_serverWorker is { IsAuthenticated: true })
             {
-                NovaLogger.LogInfo($"FORWARDING MESSAGE TO RELAY -> {payload.ConversationId}");
                 await _serverWorker.SendPrivateMessageAsync(payload, ct);
             }
         }
         catch (Exception ex)
         {
-            NovaLogger.LogError($"Daemon failed to process outgoing message {ex.Message}");   
+            NovaLogger.LogError($"[DAEMON] Daemon failed to process outgoing message {ex.Message}");   
         }
     }
 
@@ -311,8 +305,6 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
             if (lUid == null) return;
         
             string conversationId = lUid.ToString();
-            
-            NovaLogger.LogInfo($"Getting User conversation: {conversationId}");
         
             var dbResult = await vaultDataService.GetMessagesAsync(conversationId, AppGlobalService.MessageHistoryLimit);
         
@@ -334,7 +326,6 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
         }
         catch (Exception ex)
         {
-            NovaLogger.LogError($"Failed to load conversation: {ex.Message}");
             await responseWriter.WriteAsync(
                 new DaemonServerResponse(DaemonResponseType.LoadUserConversationFail, ex.Message), ct);
         }
@@ -362,17 +353,17 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
                 }
                 catch (Exception ex)
                 {
-                    NovaLogger.LogError($"Failed to receive message: {ex.Message}");
+                    NovaLogger.LogError($"[DAEMON] Failed to forward server envelope to client: {ex.Message}");
                 }
             };
 
             await _serverWorker.ConnectAndRunAsync(ct);
-            NovaLogger.LogInfo($"Connecting to Relay Server as {_serverWorker.FullLocalUid}");
+            NovaLogger.LogInfo($"[DAEMON -> SERVER] Connecting to Relay Server as {_serverWorker.FullLocalUid}");
 
         }
         catch (Exception ex)
         {
-            NovaLogger.LogError($"Failed to connect to relay server: {ex.Message}");
+            NovaLogger.LogError($"[DAEMON -> SERVER] Failed to connect to relay server: {ex.Message}");
         }
     }
     #endregion

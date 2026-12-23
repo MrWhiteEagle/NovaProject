@@ -59,11 +59,11 @@ public class ServerConnectionWorker : IAsyncDisposable
 
         var serverProof = JsonSerializer.Deserialize<ServerProofDto>(proofEnvelope.PayloadJson)!;
         
-        //TOFU check: If already pinned key, check for exact match
+        //If server is remembered, check for match
         if (_pinnedServerPublicKey != null && !_pinnedServerPublicKey.SequenceEqual(serverProof.ServerPublicKey))
         {
             await _socket.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Server key mismatch", ct);
-            throw new CryptographicException($"SECURITY VIOLATION! Server public  changed for {_serverHost}!");
+            throw new CryptographicException($"SECURITY VIOLATION! Server public changed for {_serverHost}!");
         }
         
         using var serverEcdsa = ECDsa.Create();
@@ -116,13 +116,20 @@ public class ServerConnectionWorker : IAsyncDisposable
                 switch (envelope.Type)
                 {
                     case WirePacketType.DirectMessage:
-                        var incoming = JsonSerializer.Deserialize<MessageData>(envelope.PayloadJson);
-                        NovaLogger.LogInfo($"[DAEMON <- SERVER] Received message from {incoming.ConversationId}.");
-                        MessageReceived?.Invoke(incoming);
+                        var incoming = JsonSerializer.Deserialize<RelayEnvelopeDto>(envelope.PayloadJson)!;
+                        NovaLogger.LogInfo($"[DAEMON <- SERVER] Received message from {incoming.SenderHandle}.");
+                        var msg = new MessageData()
+                        {
+                            ConversationId = incoming.SenderHandle,
+                            Content = incoming.EncryptedPayload,
+                            Timestamp = incoming.CreatedAt.UtcDateTime,
+                            IsOutbound = false,
+                        };
+                        MessageReceived?.Invoke(msg);
                         break;
                     case WirePacketType.DeliveryError:
-                        var errorText = JsonSerializer.Deserialize<string>(envelope.PayloadJson);
-                        NovaLogger.LogError($"[DAEMON <- SERVER] DeliveryError: {errorText}.");
+                        var errorText = JsonSerializer.Deserialize<string>(envelope.PayloadJson)!;
+                        NovaLogger.LogError($"[DAEMON <- SERVER] from server: {errorText}.");
                         DeliveryFailed?.Invoke(errorText);
                         break;
                 }
@@ -156,10 +163,16 @@ public class ServerConnectionWorker : IAsyncDisposable
 
     public async Task SendPrivateMessageAsync(MessageData msg, CancellationToken ct)
     {
-        await SendEnvelopeAsync(WirePacketType.DirectMessage, msg, ct);
-        NovaLogger.LogInfo($"ServerConnectionWorker sending message...");
+        var envelope = new RelayEnvelopeDto(
+            MessageId: "",
+            SenderHandle: "",
+            RecipientHandle: msg.ConversationId,
+            EncryptedPayload: msg.Content,
+            CreatedAt: msg.Timestamp
+        );
+        await SendEnvelopeAsync(WirePacketType.DirectMessage, envelope, ct);
+        NovaLogger.LogInfo("[DAEMON -> SERVER] Sent private message.");
     }
-    
     
     public async ValueTask DisposeAsync()
     {

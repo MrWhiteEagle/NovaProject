@@ -2,13 +2,13 @@ using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using NovaProject.Core.Infrastructure.Data.Shared;
 using NovaProject.Core.Infrastructure.Network;
 using NovaProject.RelayServer.Security;
+using NovaProject.RelayServer.Storage;
 
 namespace NovaProject.RelayServer.Routing;
 
-public class ClientConnectionHandler(ServerIdentityProvider serverIdentity, RelaySessionRegistry registry)
+public class ClientConnectionHandler(ServerIdentityProvider serverIdentity, RelaySessionRegistry registry, RelayStore store)
 {
     public async Task HandleConnectionAsync(WebSocket socket, CancellationToken ct)
     {
@@ -43,7 +43,6 @@ public class ClientConnectionHandler(ServerIdentityProvider serverIdentity, Rela
 
             var clientProof = JsonSerializer.Deserialize<ClientAuthProofDto>(authEnvelope.PayloadJson)!;
             using var clientEcdsa = ECDsa.Create();
-
             clientEcdsa.ImportSubjectPublicKeyInfo(clientProof.ClientPublicKey, out _);
 
             if (!clientEcdsa.VerifyData(serverNonce, clientProof.Signature, HashAlgorithmName.SHA256))
@@ -55,14 +54,28 @@ public class ClientConnectionHandler(ServerIdentityProvider serverIdentity, Rela
                 return;
             }
 
-            string assignedTag =
-                registry.AllocateOrRetrieveTag(clientProof.RequestedUsername, clientProof.ClientPublicKey);
+            string assignedTag = await store.GetOrAssignTagAsync(
+                clientProof.RequestedUsername, clientProof.ClientPublicKey, ct);
+            
             authenticatedClient = new ConnectedClient(clientProof.RequestedUsername, assignedTag,
                 clientProof.ClientPublicKey, socket);
             registry.RegisterClient(authenticatedClient);
 
             await SendEnvelopeAsync(socket, WirePacketType.ServerAuthAck,
                 new ServerAuthAckDto(authenticatedClient.Username, assignedTag, true), ct);
+            
+            //Send any pending Messages from db
+            var pending = await store.GenPendingMessagesAsync(authenticatedClient.FullHandle, ct);
+            foreach (var p in pending)
+            {
+                var envelopeDto = new RelayEnvelopeDto(
+                    p.MessageId,
+                    p.SenderHandle,
+                    p.RecipientHandle,
+                    p.EncryptedPayload,
+                    p.CreatedAt);
+                await SendEnvelopeAsync(socket, WirePacketType.DirectMessage, envelopeDto, ct);
+            }
 
             //STAGE 3: Message Loop
             while (socket.State == WebSocketState.Open && !ct.IsCancellationRequested)
@@ -72,8 +85,14 @@ public class ClientConnectionHandler(ServerIdentityProvider serverIdentity, Rela
 
                 if (envelope.Type == WirePacketType.DirectMessage)
                 {
-                    var msg = JsonSerializer.Deserialize<MessageData>(envelope.PayloadJson);
-                    await RouteDirectMessageAsync(authenticatedClient, msg, ct);
+                    var msg = JsonSerializer.Deserialize<RelayEnvelopeDto>(envelope.PayloadJson);
+                    if(msg != null)
+                        await RouteOrQueueDirectMessageAsync(authenticatedClient, msg, ct);
+                }else if (envelope.Type == WirePacketType.MessageAck)
+                {
+                    var ack = JsonSerializer.Deserialize<MessageAckDto>(envelope.PayloadJson);
+                    if(ack != null)
+                        await store.DeletePendingMessageAsync(ack.MessageId, authenticatedClient.FullHandle);
                 }
             }
         }
@@ -84,7 +103,7 @@ public class ClientConnectionHandler(ServerIdentityProvider serverIdentity, Rela
         catch (Exception e)
         {
             Console.WriteLine(
-                $"[RELAY] Encountered an unexpected error while processing client connection: {e.Message}");
+                $"[RELAY] Encountered an unexpected error while processing client connection: {e}");
         }
         finally
         {
@@ -95,35 +114,46 @@ public class ClientConnectionHandler(ServerIdentityProvider serverIdentity, Rela
         }
     }
 
-    private async Task RouteDirectMessageAsync(ConnectedClient client, MessageData msg, CancellationToken ct)
+    private async Task RouteOrQueueDirectMessageAsync(ConnectedClient sender, RelayEnvelopeDto incoming, CancellationToken ct)
     {
-        var recipientUid = LocalUid.Parse(msg.ConversationId);
-        string targetHandle = $"{recipientUid.Name}#{recipientUid.Tag}";
+        var messageId = string.IsNullOrWhiteSpace(incoming.MessageId) ? Guid.NewGuid().ToString("N") : incoming.MessageId;
+        var outbound = incoming with
+        {
+            MessageId = messageId,
+            SenderHandle = sender.FullHandle,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
         
-        Console.WriteLine($"[RELAY] {client.FullHandle} -> {targetHandle}: \"{msg.Content}\"");
-        // if (registry.TryGetRecipient(targetHandle, out var recipient) && recipient?.Socket.State == WebSocketState.Open)
+        await store.EnqueueMessageAsync(new PendingMessageRecord(
+            MessageId: outbound.MessageId,
+            RecipientHandle: outbound.RecipientHandle,
+            SenderHandle: outbound.SenderHandle,
+            EncryptedPayload: outbound.EncryptedPayload,
+            CreatedAt: outbound.CreatedAt,
+            ExpiresAt: outbound.CreatedAt.AddDays(14)
+            ), ct);
+        
+        Console.WriteLine($"[RELAY] {sender.FullHandle} -> {incoming.RecipientHandle}: \"{incoming.EncryptedPayload}\"");
+        // if (registry.TryGetRecipient(outbound.RecipientHandle, out var recipient) && recipient?.Socket.State == WebSocketState.Open)
         // {
-        //     var routedMessage = msg with
-        //     {
-        //         ConversationId = $"{client.FullHandle}#{client.AssignedTag}@{recipientUid.RelayAddress}",
-        //         Timestamp = DateTime.UtcNow
-        //     };
-        //     
-        //     await SendEnvelopeAsync(recipient.Socket, WirePacketType.DirectMessage, routedMessage, ct);
-        //     Console.WriteLine($"[RELAY] Routed to {recipient.FullHandle} (DELIVERED).");
+        //     await SendEnvelopeAsync(recipient.Socket, WirePacketType.DirectMessage, outbound, ct);
         // }
         // else
         // {
-        //     Console.WriteLine($"[RELAY] {targetHandle} not found or offline. (FAIL)");
+        //     Console.WriteLine($"[RELAY] {outbound.RecipientHandle} not found. (FAIL)");
         //     await SendEnvelopeAsync(client.Socket, WirePacketType.DeliveryError,
-        //         $"User '{targetHandle}' doesn't exist or is offline.", ct);
+        //         $"User '{outbound.Recipient}' doesn't exist.", ct);
         // }
-        var bounce = msg with
+        var bounceRecHandle = incoming.RecipientHandle;
+        var bounceSenHandle = outbound.SenderHandle;
+        var bounce = incoming with
         {
-            Timestamp = DateTime.UtcNow,
-            Content = $"BOUNCED FROM RELAY: {msg.Content}"
+            SenderHandle = bounceRecHandle,
+            RecipientHandle = bounceSenHandle,
+            CreatedAt = DateTime.UtcNow,
+            EncryptedPayload = $"BOUNCED FROM RELAY: {incoming.EncryptedPayload}"
         };
-        await SendEnvelopeAsync(client.Socket, WirePacketType.DirectMessage, bounce, ct);
+        await SendEnvelopeAsync(sender.Socket, WirePacketType.DirectMessage, bounce, ct);
         Console.WriteLine($"[RELAY] BOUNCED MESSAGE");
     }
 

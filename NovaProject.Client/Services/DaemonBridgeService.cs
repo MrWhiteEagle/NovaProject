@@ -74,19 +74,19 @@ public class DaemonBridgeService
 
     private async Task ConnectionSupervisorLoopAsync(CancellationToken ct)
     {
-        NovaLogger.LogInfo("Daemon bridge supervisor started.");
+        NovaLogger.LogInfo("[BRIDGE] Daemon bridge supervisor started.");
         while (!ct.IsCancellationRequested)
         {
             try
             {
                 EnsureDaemonRunning();
 
-                NovaLogger.LogInfo($"Attempting connection to pipe '{_pipeName}'...'");
+                NovaLogger.LogInfo($"[BRIDGE -> DAEMON] Attempting connection to pipe '{_pipeName}'...'");
                 await using var client =
                     new NamedPipeClientStream(".", _pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
 
                 await client.ConnectAsync(3000, ct);
-                NovaLogger.LogInfo($"Connected to pipe '{_pipeName}'.");
+                NovaLogger.LogInfo($"[BRIDGE -> DAEMON] Connected to pipe '{_pipeName}'.");
                 IsConnected = true;
 
                 using var sessionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -104,7 +104,7 @@ public class DaemonBridgeService
             }
             catch (TimeoutException)
             {
-                NovaLogger.LogInfo("Waiting for daemon named pipe to become avaible...");
+                NovaLogger.LogInfo("[BRIDGE] Waiting for daemon named pipe to become available...");
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -112,7 +112,7 @@ public class DaemonBridgeService
             }
             catch (Exception ex)
             {
-                NovaLogger.LogCritical($"Bridge pipe connection error: {ex.Message}");
+                NovaLogger.LogCritical($"[BRIDGE] Bridge pipe connection error: {ex.Message}");
             }
             finally
             {
@@ -147,8 +147,8 @@ public class DaemonBridgeService
             }
             catch (Exception ex)
             {
-                NovaLogger.LogError($"Failed to parse daemon response line: {ex.Message}");
-                NovaLogger.LogError($"Line content: {line}");
+                NovaLogger.LogError($"[BRIDGE] Failed to parse daemon response line: {ex.Message}");
+                NovaLogger.LogError($"[BRIDGE] Line content: {line}");
             }
         }
     }
@@ -163,19 +163,17 @@ public class DaemonBridgeService
             {
                 var json = JsonSerializer.Serialize(request, _serializerOptions);
                 await writer.WriteLineAsync(json.AsMemory(), ct);
-                NovaLogger.LogInfo($"Bridge dispatched: {request.RequestType}");
             }
         }
     }
 
     private void DispatchResponse(DaemonServerResponse response)
     {
-        NovaLogger.LogInfo("Daemon Server Response: " + response.ResponseType);
         _isConnected = true;
         switch (response.ResponseType)
         {
             case DaemonResponseType.PingSuccess:
-                NovaLogger.LogInfo("Ping successful");
+                NovaLogger.LogInfo("[BRIDGE <- DAEMON] Ping successful");
                 break;
             case DaemonResponseType.AuthSuccess:
                 AuthenticationSuccess?.Invoke(this, response.Payload);
@@ -196,7 +194,7 @@ public class DaemonBridgeService
                 var users = JsonSerializer.Deserialize<List<LocalUid>>(response.Payload, _serializerOptions);
                 if (users == null || users.Count == 0)
                 {
-                    NovaLogger.LogError("Received empty or null UserList");
+                    NovaLogger.LogError("[BRIDGE] Received empty or null UserList");
                     return;
                 }
                 UserListReceived?.Invoke(this, users);
@@ -205,7 +203,7 @@ public class DaemonBridgeService
                 var servers = JsonSerializer.Deserialize<List<ServerData>>(response.Payload, _serializerOptions);
                 if (servers == null || servers.Count == 0)
                 {
-                    NovaLogger.LogError("Received empty or null ServerList");
+                    NovaLogger.LogError("[BRIDGE] Received empty or null ServerList");
                     return;
                 }
                 ServerListReceived?.Invoke(this, servers);
@@ -214,7 +212,7 @@ public class DaemonBridgeService
                 var historyDto = JsonSerializer.Deserialize<ConversationHistoryDto>(response.Payload, _serializerOptions);
                 if (historyDto == null || string.IsNullOrWhiteSpace(historyDto.ConversationContext))
                 {
-                    NovaLogger.LogError("Received null Conversation or invalid context");
+                    NovaLogger.LogError("[BRIDGE] Received null Conversation or invalid context");
                     return;
                 }
                 ConversationReceived?.Invoke(this, historyDto);
@@ -298,8 +296,6 @@ public class DaemonBridgeService
 
         if (File.Exists(daemonPath))
         {
-            NovaLogger.LogInfo($"Launching daemon executable at: {daemonPath}...");
-
             var startInfo = new ProcessStartInfo
             {
                 FileName = daemonPath,
@@ -321,7 +317,7 @@ public class DaemonBridgeService
         }
         else
         {
-            NovaLogger.LogCritical($"Daemon executable not found at '{daemonPath}'. If debugging, start it manually.");
+            NovaLogger.LogCritical($"[BRIDGE] Daemon executable not found at '{daemonPath}'. If debugging, start it manually.");
         }
     }
     

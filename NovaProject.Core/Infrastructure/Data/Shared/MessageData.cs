@@ -1,10 +1,11 @@
 using System.Text.Json.Serialization;
+using NovaProject.Core.Infrastructure.Network;
 
 namespace NovaProject.Core.Infrastructure.Data.Shared;
 
 public struct MessageData
 {
-    [JsonPropertyName("conversationId")]
+    [JsonPropertyName("ConversationId")]
     public string ConversationId { get; init; }
     [JsonPropertyName("Content")]
     public string Content { get; init; }

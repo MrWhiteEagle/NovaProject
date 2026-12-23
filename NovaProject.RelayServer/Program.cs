@@ -1,11 +1,14 @@
 using NovaProject.RelayServer.Routing;
 using NovaProject.RelayServer.Security;
+using NovaProject.RelayServer.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton<ServerIdentityProvider>();
 builder.Services.AddSingleton<RelaySessionRegistry>();
 builder.Services.AddTransient<ClientConnectionHandler>();
+var store = new RelayStore(); await store.InitializeAsync();
+builder.Services.AddSingleton(store);
 
 var app = builder.Build();
 

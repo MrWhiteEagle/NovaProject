@@ -31,7 +31,6 @@ public partial class UserList : UserControl
     {
         if (sender is not Border b) return;
         b.Classes.Add("pressed");
-        NovaLogger.LogInfo("Switch conversation");
 
         if (this.DataContext is UserListViewModel vm)
         {
