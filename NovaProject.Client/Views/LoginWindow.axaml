@@ -5,7 +5,8 @@
              xmlns:vm="clr-namespace:NovaProject.Client.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="NovaProject.Client.Views.LoginWindow"
-             x:DataType="vm:LoginWindowViewModel">
+             x:DataType="vm:LoginWindowViewModel"
+             Background="{StaticResource BgLayer0Brush}">
     <Grid IsVisible="{Binding !IsLoggedIn}">
         <StackPanel Spacing="5" VerticalAlignment="Center" IsVisible="{Binding !IsRegistrationToggled}">
             <TextBlock Classes="TitleEmphasized" HorizontalAlignment="Center" Text="Log in"/>

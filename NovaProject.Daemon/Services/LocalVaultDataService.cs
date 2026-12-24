@@ -6,11 +6,9 @@ namespace NovaProject.Daemon.Services;
 
 public class LocalVaultDataService(UserVaultManager userVaultManager)
 {
-    private readonly UserVaultManager _userVaultManager = userVaultManager;
-
     public Task SaveMessageAsync(MessageEntity message)
     {
-        return _userVaultManager.ExecuteAsync(async db =>
+        return userVaultManager.ExecuteAsync(async db =>
         {
             db.Messages.Add(message);
             await db.SaveChangesAsync();
@@ -19,7 +17,7 @@ public class LocalVaultDataService(UserVaultManager userVaultManager)
 
     public Task<List<MessageEntity>> GetMessagesAsync(string conversationId, int limit = 50)
     {
-        return _userVaultManager.ExecuteAsync(async db =>
+        return userVaultManager.ExecuteAsync(async db =>
         {
             return await db.Messages
                 .AsNoTracking()
@@ -33,7 +31,7 @@ public class LocalVaultDataService(UserVaultManager userVaultManager)
 
     public Task<List<ServerEntity>> GetServersAsync()
     {
-        return _userVaultManager.ExecuteAsync(async db =>
+        return userVaultManager.ExecuteAsync(async db =>
         {
             return await db.Servers.AsNoTracking().ToListAsync();
         });
@@ -41,7 +39,7 @@ public class LocalVaultDataService(UserVaultManager userVaultManager)
 
     public Task AddServerAsync(ServerEntity server)
     {
-        return _userVaultManager.ExecuteAsync(async db =>
+        return userVaultManager.ExecuteAsync(async db =>
         {
             db.Servers.Add(server);
             await db.SaveChangesAsync();
@@ -50,7 +48,7 @@ public class LocalVaultDataService(UserVaultManager userVaultManager)
 
     public Task RemoveServerAsync(string serverId)
     {
-        return _userVaultManager.ExecuteAsync(async db =>
+        return userVaultManager.ExecuteAsync(async db =>
         {
             var server = await db.Servers.FindAsync(serverId);
             if (server != null)

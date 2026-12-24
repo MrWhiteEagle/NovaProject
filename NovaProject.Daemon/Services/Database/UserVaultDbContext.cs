@@ -10,6 +10,7 @@ public class UserVaultDbContext : DbContext
     
     public DbSet<MessageEntity> Messages => Set<MessageEntity>();
     public DbSet<ServerEntity> Servers => Set<ServerEntity>();
+    public DbSet<UserIdentityKeys> IdentityKeys => Set<UserIdentityKeys>();
     
     public UserVaultDbContext(string vaultDbPath, string hexEncryptionKey)
     {
@@ -36,4 +37,13 @@ public class UserVaultDbContext : DbContext
         modelBuilder.Entity<MessageEntity>()
             .HasIndex(m => new {m.ConversationId, m.TimeStamp});
     }
+}
+
+public sealed class UserIdentityKeys
+{
+    public int Id { get; set; } = 1;
+    public byte[] SigningPrivateKey { get; set; } = [];
+    public byte[] SigningPublicKey { get; set; } = [];
+    public byte[] EcdhPrivateKey { get; set; } = [];
+    public byte[] EcdhPublicKey { get; set; } = [];
 }

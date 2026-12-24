@@ -8,8 +8,8 @@
              x:Class="NovaProject.CustomControls.ChatBody"
              x:DataType="vm:ChatBodyViewModel">
     <Grid>
-        <Panel Background="Black" IsVisible="{Binding !IsConversationLoaded}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-            <ProgressBar IsIndeterminate="True" Foreground="{DynamicResource Primary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <Panel Background="{DynamicResource BgLayer0Brush}" IsVisible="{Binding !IsConversationLoaded}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+            <ProgressBar IsIndeterminate="True" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Panel>
         <ScrollViewer
             x:Name="ChatScroll"

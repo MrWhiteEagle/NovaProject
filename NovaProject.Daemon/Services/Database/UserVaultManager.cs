@@ -14,10 +14,17 @@ public class UserVaultManager : IAsyncDisposable
 
     private string? _activeProfileId;
     private string? _activeHexKey;
-    
-    bool IsUnlocked => _activeProfileId != null && _activeHexKey != null;
+    public bool IsUnlocked => _activeProfileId != null && _activeHexKey != null;
     public string? CurrentProfileId => _activeProfileId;
     public bool IntegrityViolated { get; private set; }
+
+    private ECDsa? _activeSigningKey;
+    private ECDiffieHellman? _activeEcdhKey;
+    
+    public ECDsa? ActiveSigningKey => _activeSigningKey;
+    public ECDiffieHellman? ActiveEcdhKey => _activeEcdhKey;
+    public byte[]? ActiveSigningPublicKeySpki { get; private set; }
+    public byte[]? ActiveEcdhPublicKeySpki { get; private set; }
 
     public UserVaultManager(string appDataDirectory)
     {
@@ -35,6 +42,20 @@ public class UserVaultManager : IAsyncDisposable
             await using var vault = new UserVaultDbContext(vaultPath, hexKey);
             await vault.Database.EnsureCreatedAsync();
             await vault.Database.ExecuteSqlRawAsync("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+            
+            using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+
+            vault.IdentityKeys.Add(new UserIdentityKeys
+            {
+                Id = 1,
+                SigningPrivateKey = ecdsa.ExportPkcs8PrivateKey(),
+                SigningPublicKey = ecdsa.ExportSubjectPublicKeyInfo(),
+                EcdhPrivateKey = ecdh.ExportPkcs8PrivateKey(),
+                EcdhPublicKey = ecdh.ExportSubjectPublicKeyInfo()
+            });
+            
+            await vault.SaveChangesAsync();
         }
         finally
         {
@@ -104,6 +125,44 @@ public class UserVaultManager : IAsyncDisposable
 
             _activeProfileId = profileId;
             _activeHexKey = hexKey;
+
+            await using (var vault = new UserVaultDbContext(vaultPath, hexKey))
+            {
+                var keys = await vault.IdentityKeys.FirstOrDefaultAsync(x => x.Id == 1);
+
+                if (keys is null)
+                {
+                    using var newEcdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+                    using var newEcdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+
+                    keys = new UserIdentityKeys
+                    {
+                        Id = 1,
+                        SigningPrivateKey = newEcdsa.ExportPkcs8PrivateKey(),
+                        SigningPublicKey = newEcdh.ExportSubjectPublicKeyInfo(),
+                        EcdhPrivateKey = newEcdsa.ExportPkcs8PrivateKey(),
+                        EcdhPublicKey = newEcdh.ExportSubjectPublicKeyInfo()
+                    };
+                    
+                    vault.IdentityKeys.Add(keys);
+                    await vault.SaveChangesAsync();
+                }
+
+                var signingKey = ECDsa.Create();
+                signingKey.ImportPkcs8PrivateKey(keys.SigningPrivateKey, out _);
+                
+                var ecdhKey = ECDiffieHellman.Create();
+                ecdhKey.ImportPkcs8PrivateKey(keys.EcdhPrivateKey, out _);
+                
+                CryptographicOperations.ZeroMemory(keys.SigningPrivateKey);
+                CryptographicOperations.ZeroMemory(keys.EcdhPrivateKey);
+
+                _activeSigningKey = signingKey;
+                _activeEcdhKey = ecdhKey;
+                ActiveEcdhPublicKeySpki = keys.EcdhPublicKey;
+                ActiveSigningPublicKeySpki = keys.SigningPublicKey;
+            }
+            
             IntegrityViolated = !checkPassed;
 
             return checkPassed;
@@ -168,6 +227,15 @@ public class UserVaultManager : IAsyncDisposable
 
     private void LockInternal()
     {
+        _activeSigningKey?.Dispose();
+        _activeSigningKey = null;
+        
+        _activeEcdhKey?.Dispose();
+        _activeEcdhKey = null;
+        
+        ActiveEcdhPublicKeySpki = null;
+        ActiveEcdhPublicKeySpki = null;
+        
         _activeProfileId = null;
         _activeHexKey = null;
         IntegrityViolated = false;

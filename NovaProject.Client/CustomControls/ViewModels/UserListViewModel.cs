@@ -16,44 +16,23 @@ namespace NovaProject.Client.CustomControls.ViewModels;
 public partial class UserListViewModel : ViewModelBase
 {
     private readonly ChatService _chatService;
-    private UserListDataType _dataType;
     public string TabIconName { get; set; }
     public ObservableCollection<UserListDisplayItem> DisplayItemList { get; } = [];
 
     public event Action<LocalUid>? ConversationSwitched;
     
 
-    public UserListViewModel(ChatService chatService, string tabIconName, UserListDataType dataType)
+    public UserListViewModel(ChatService chatService, string tabIconName)
     {
         _chatService = chatService;
-        _dataType = dataType;
         TabIconName = tabIconName;
         Initialize();
     }
 
     private void Initialize()
     {
-        switch (_dataType)
-        {
-            case UserListDataType.ServerData:
-                _chatService.ServerListUpdated += OnServerListUpdated;
-                _chatService.RefreshServerList();
-                break;
-            case UserListDataType.UserData:
-                _chatService.UserListUpdated += OnUserListUpdated;
-                _chatService.RefreshLocalUsers();
-                break;
-        }
-    }
-    
-    private void OnServerListUpdated(object? sender, List<ServerData>? data)
-    {
-        if(data == null) return;
-        DisplayItemList.Clear();
-        foreach (var item in data)
-        {
-            DisplayItemList.Add(item);
-        }
+        _chatService.UserListUpdated += OnUserListUpdated;
+        _chatService.RefreshLocalUsers();
     }
     
     private void OnUserListUpdated(object? sender, List<LocalUid>? data)
@@ -74,13 +53,6 @@ public partial class UserListViewModel : ViewModelBase
 
     public void Dispose()
     {
-        _chatService.ServerListUpdated -= OnServerListUpdated;
         _chatService.UserListUpdated -= OnUserListUpdated;
     }
-}
-
-public enum UserListDataType
-{
-    ServerData,
-    UserData
 }

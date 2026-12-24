@@ -8,12 +8,12 @@
         Width="36"
         Height="36"
         CornerRadius="30"
-        BorderBrush="#999999"
+        BorderBrush="{DynamicResource TextMutedBrush}"
         BorderThickness="1"
         Padding="1"
         HorizontalAlignment="Center">
         <Border
-            BorderBrush="{DynamicResource MainGreen}"
+            BorderBrush="{DynamicResource StatusOnlineBrush}"
             CornerRadius="30"
             BorderThickness="1"
             VerticalAlignment="Stretch"
@@ -22,7 +22,7 @@
                 Data="{DynamicResource PersonRegular}"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Foreground="#999999">
+                Foreground="{DynamicResource TextMutedBrush}">
             </PathIcon>
         </Border>
     </Border>

@@ -1,35 +1,124 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <SolidColorBrush x:Key="Primary">#ffd70055</SolidColorBrush>
-    <SolidColorBrush x:Key="PrimaryDark">#ff7a0030</SolidColorBrush>
-    <SolidColorBrush x:Key="Secondary">#ffffb74d</SolidColorBrush>
-    <SolidColorBrush x:Key="AccentPrimary">#ff1e1e1e</SolidColorBrush>
-    <SolidColorBrush x:Key="AccentPrimaryDark">#ff111111</SolidColorBrush>
-    <SolidColorBrush x:Key="Gray100">#ff999999</SolidColorBrush>
-    <SolidColorBrush x:Key="Gray200">#ff888888</SolidColorBrush>
-    <SolidColorBrush x:Key="Gray300">#ff777777</SolidColorBrush>
-    <SolidColorBrush x:Key="Gray400">#ff666666</SolidColorBrush>
-    <SolidColorBrush x:Key="Gray500">#ff555555</SolidColorBrush>
-    <SolidColorBrush x:Key="Gray600">#ff444444</SolidColorBrush>
-    <SolidColorBrush x:Key="Gray700">#ff333333</SolidColorBrush>
-    <SolidColorBrush x:Key="Gray800">#ff222222</SolidColorBrush>
-    <SolidColorBrush x:Key="Gray900">#ff111111</SolidColorBrush>
-    <SolidColorBrush x:Key="DarkGray1">#ff111111</SolidColorBrush>
-    <SolidColorBrush x:Key="DarkGray2">#ff1a1a1a</SolidColorBrush>
-    <SolidColorBrush x:Key="DarkGray3">#ff1e1e1e</SolidColorBrush>
-    <Color x:Key="DarkGray3Color">#ff1e1e1e</Color>
-    <Color x:Key="DarkGray2Color">#ff1a1a1a</Color>
-    <SolidColorBrush x:Key="DarkGray4">#ff222222</SolidColorBrush>
-    <SolidColorBrush x:Key="DarkGray5">#ff2a2a2a</SolidColorBrush>
-    <SolidColorBrush x:Key="DarkGray6">#ff3a3a3a</SolidColorBrush>
-    <SolidColorBrush x:Key="MainGreen">#ff30C208</SolidColorBrush>
-    <SolidColorBrush x:Key="MainRed">#ffC40000</SolidColorBrush>
-    <SolidColorBrush x:Key="MainYellow">#ffF0D500</SolidColorBrush>
-    <SolidColorBrush x:Key="MainBlue">#ff0094F0</SolidColorBrush>
-    <SolidColorBrush x:Key="TrueTransparent">#00ffffff</SolidColorBrush>
-    
-    <LinearGradientBrush x:Key="ChatBodyBackgroundGradient" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="{DynamicResource DarkGray2Color}" Offset="0.0"></GradientStop>
-        <GradientStop Color="{DynamicResource DarkGray3Color}" Offset="1.0"></GradientStop>
+
+    <!-- =================================================================== -->
+    <!-- 1. COLOR DEFINITIONS                                                -->
+    <!-- =================================================================== -->
+
+    <!-- Background Layers (Elevation Hierarchy: 0 = Deepest -> 4 = Highest) -->
+    <Color x:Key="BgLayer0Color">#FF0C090E</Color> <!-- Server rail, window frame, title bar -->
+    <Color x:Key="BgLayer1Color">#FF140F17</Color> <!-- Channel list, member list, voice bar -->
+    <Color x:Key="BgLayer2Color">#FF1A141E</Color> <!-- Primary chat canvas, main content -->
+    <Color x:Key="BgLayer3Color">#FF251C2B</Color> <!-- Cards, input boxes, hovered rows -->
+    <Color x:Key="BgLayer4Color">#FF312538</Color> <!-- Modals, context menus, tooltips -->
+
+    <!-- Borders & Dividers -->
+    <Color x:Key="BorderSubtleColor">#FF2A2030</Color>
+    <Color x:Key="BorderDefaultColor">#FF382A41</Color>
+    <Color x:Key="BorderStrongColor">#FF4E3A5A</Color>
+
+    <!-- Brand Accents (Built from #FF77148D -> Neon Plum) -->
+    <Color x:Key="AccentBaseColor">#FF77148D</Color>      <!-- Anchor plum -->
+    <Color x:Key="AccentPrimaryColor">#FFA81EC7</Color>   <!-- Vibrant buttons & CTAs -->
+    <Color x:Key="AccentNeonColor">#FFC836E8</Color>      <!-- Hover, active rings, links -->
+    <Color x:Key="AccentHighlightColor">#FFDF73F7</Color> <!-- Peak rim light / focus -->
+
+    <!-- Translucent Accent Overlays (Selection tints & subtle glows) -->
+    <Color x:Key="AccentTintSubtleColor">#24A81EC7</Color> <!-- ~14% opacity -->
+    <Color x:Key="AccentTintActiveColor">#4777148D</Color> <!-- ~28% opacity -->
+    <Color x:Key="AccentGlowColor">#73C836E8</Color>       <!-- ~45% opacity -->
+    <Color x:Key="TransparentColor">#00000000</Color>
+
+    <!-- Typography -->
+    <Color x:Key="TextPrimaryColor">#FFF2EDF4</Color>
+    <Color x:Key="TextSecondaryColor">#FFB8ADC0</Color>
+    <Color x:Key="TextMutedColor">#FF7A6E82</Color>
+    <Color x:Key="TextOnAccentColor">#FFFFFFFF</Color>
+
+    <!-- Semantic Status Colors -->
+    <Color x:Key="StatusOnlineColor">#FF22C55E</Color>
+    <Color x:Key="StatusIdleColor">#FFEAB308</Color>
+    <Color x:Key="StatusDndColor">#FFEF4444</Color>
+    <Color x:Key="StatusOfflineColor">#FF6B6173</Color>
+    <Color x:Key="StatusStreamingColor">#FFC836E8</Color>
+
+
+    <!-- =================================================================== -->
+    <!-- 2. SOLID COLOR BRUSHES                                              -->
+    <!-- =================================================================== -->
+
+    <!-- Background Layer Brushes -->
+    <SolidColorBrush x:Key="BgLayer0Brush" Color="{DynamicResource BgLayer0Color}" />
+    <SolidColorBrush x:Key="BgLayer1Brush" Color="{DynamicResource BgLayer1Color}" />
+    <SolidColorBrush x:Key="BgLayer2Brush" Color="{DynamicResource BgLayer2Color}" />
+    <SolidColorBrush x:Key="BgLayer3Brush" Color="{DynamicResource BgLayer3Color}" />
+    <SolidColorBrush x:Key="BgLayer4Brush" Color="{DynamicResource BgLayer4Color}" />
+
+    <!-- Border Brushes -->
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="{DynamicResource BorderSubtleColor}" />
+    <SolidColorBrush x:Key="BorderDefaultBrush" Color="{DynamicResource BorderDefaultColor}" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="{DynamicResource BorderStrongColor}" />
+
+    <!-- Brand Accent Brushes -->
+    <SolidColorBrush x:Key="AccentBaseBrush" Color="{DynamicResource AccentBaseColor}" />
+    <SolidColorBrush x:Key="AccentPrimaryBrush" Color="{DynamicResource AccentPrimaryColor}" />
+    <SolidColorBrush x:Key="AccentNeonBrush" Color="{DynamicResource AccentNeonColor}" />
+    <SolidColorBrush x:Key="AccentHighlightBrush" Color="{DynamicResource AccentHighlightColor}" />
+
+    <!-- Translucent Accent Brushes -->
+    <SolidColorBrush x:Key="AccentTintSubtleBrush" Color="{DynamicResource AccentTintSubtleColor}" />
+    <SolidColorBrush x:Key="AccentTintActiveBrush" Color="{DynamicResource AccentTintActiveColor}" />
+    <SolidColorBrush x:Key="AccentGlowBrush" Color="{DynamicResource AccentGlowColor}" />
+    <SolidColorBrush x:Key="TransparentBrush" Color="{DynamicResource TransparentColor}" />
+
+    <!-- Text Brushes -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{DynamicResource TextPrimaryColor}" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{DynamicResource TextSecondaryColor}" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{DynamicResource TextMutedColor}" />
+    <SolidColorBrush x:Key="TextOnAccentBrush" Color="{DynamicResource TextOnAccentColor}" />
+
+    <!-- Status Brushes -->
+    <SolidColorBrush x:Key="StatusOnlineBrush" Color="{DynamicResource StatusOnlineColor}" />
+    <SolidColorBrush x:Key="StatusIdleBrush" Color="{DynamicResource StatusIdleColor}" />
+    <SolidColorBrush x:Key="StatusDndBrush" Color="{DynamicResource StatusDndColor}" />
+    <SolidColorBrush x:Key="StatusOfflineBrush" Color="{DynamicResource StatusOfflineColor}" />
+    <SolidColorBrush x:Key="StatusStreamingBrush" Color="{DynamicResource StatusStreamingColor}" />
+
+
+    <!-- =================================================================== -->
+    <!-- 3. GRADIENT BRUSHES (UI Polish & Voice/Brand Effects)               -->
+    <!-- =================================================================== -->
+
+    <!-- Primary CTA / Brand Button Gradient (#FF77148D -> #FFC836E8) -->
+    <LinearGradientBrush x:Key="BrandGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="{DynamicResource AccentBaseColor}" Offset="0.0" />
+        <GradientStop Color="{DynamicResource AccentPrimaryColor}" Offset="0.5" />
+        <GradientStop Color="{DynamicResource AccentNeonColor}" Offset="1.0" />
+    </LinearGradientBrush>
+
+    <!-- Active Voice Channel / Streaming Banner Gradient -->
+    <LinearGradientBrush x:Key="ActiveChannelGradientBrush" StartPoint="0%,50%" EndPoint="100%,50%">
+        <GradientStop Color="{DynamicResource AccentTintActiveColor}" Offset="0.0" />
+        <GradientStop Color="{DynamicResource AccentTintSubtleColor}" Offset="0.6" />
+        <GradientStop Color="{DynamicResource TransparentColor}" Offset="1.0" />
+    </LinearGradientBrush>
+
+    <!-- Speaking Avatar Corona Ring (Subtle diagonal neon rim) -->
+    <LinearGradientBrush x:Key="CoronaRingBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="{DynamicResource AccentHighlightColor}" Offset="0.0" />
+        <GradientStop Color="{DynamicResource AccentNeonColor}" Offset="0.45" />
+        <GradientStop Color="{DynamicResource AccentBaseColor}" Offset="1.0" />
+    </LinearGradientBrush>
+
+    <!-- Ambient Space Header / Modal Glow (Radial fading to transparent) -->
+    <RadialGradientBrush x:Key="AmbientGlowBrush" Center="50%,0%" GradientOrigin="50%,0%" RadiusX="70%" RadiusY="100%">
+        <GradientStop Color="{DynamicResource AccentTintActiveColor}" Offset="0.0" />
+        <GradientStop Color="{DynamicResource TransparentColor}" Offset="1.0" />
+    </RadialGradientBrush>
+
+    <!-- Subtle Vertical Sidebar Fade (Layer 1 -> Layer 0) -->
+    <LinearGradientBrush x:Key="SidebarDepthBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+        <GradientStop Color="{DynamicResource BgLayer1Color}" Offset="0.0" />
+        <GradientStop Color="{DynamicResource BgLayer0Color}" Offset="1.0" />
     </LinearGradientBrush>
 </ResourceDictionary>

@@ -18,9 +18,10 @@
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 HorizontalAlignment="Stretch"
-                Foreground="White"
+                Foreground="{DynamicResource TextPrimaryBrush}"
                 TextAlignment="Left"
-                Text="{Binding UserContext.UserName}">
+                FontWeight="Light"
+                Text="{Binding UserContext.UserName, FallbackValue=USER_NAME}">
             </TextBlock>
             <Button
                 Grid.Column="2"

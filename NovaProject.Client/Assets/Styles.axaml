@@ -11,7 +11,7 @@
     <Style Selector="Border.ChatTitleBar">
         <Setter Property="ZIndex" Value="1" />
         <Setter Property="CornerRadius" Value="20" />
-        <Setter Property="Background" Value="{DynamicResource DarkGray4}" />
+        <Setter Property="Background" Value="{DynamicResource BgLayer2Brush}" />
         <Setter Property="Padding" Value="10,10,10,10" />
         <Setter Property="Margin" Value="20,10,20,10" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -21,7 +21,7 @@
     <Style Selector="Border.ChatBubble">
         <Setter Property="Padding" Value="10"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
-        <Setter Property="Background" Value="#00000000"/>
+        <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="0:0:0.15"/>
@@ -29,7 +29,7 @@
         </Setter>
         <Style
             Selector="^:pointerover">
-            <Setter Property="Background" Value="#33000000"/>
+            <Setter Property="Background" Value="{DynamicResource AccentTintSubtleBrush}"/>
         </Style>
         <Style Selector="^ Grid">
             <Setter Property="ColumnSpacing" Value="5"/>
@@ -41,14 +41,14 @@
                 <Setter Property="HorizontalAlignment" Value="Right"/>
                 <Setter Property="VerticalAlignment" Value="Top"/>
                 <Setter Property="Margin" Value="0,0,10,0"/>
-                <Setter Property="Foreground" Value="{DynamicResource Gray100}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
                 <Setter Property="FontSize" Value="12"/>
             </Style>
             <Style
                 Selector="^ TextBlock.ChatBubble_UserNameText">
                 <Setter Property="FontSize" Value="16"/>
                 <Setter Property="FontWeight" Value="Bold"/>
-                <Setter Property="Foreground" Value="{DynamicResource Primary}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentPrimaryBrush}"/>
             </Style>
             <Style
                 Selector="^ Border.ChatBubble_AvatarPictureBorder">
@@ -79,7 +79,7 @@
     </Style>
     
     <Style Selector="Border.UserTile">
-        <Setter Property="Background" Value="{DynamicResource Gray900}" />
+        <Setter Property="Background" Value="{DynamicResource BgLayer0Brush}" />
         <Setter Property="Padding" Value="0,3,3,0" />
         <Setter Property="Margin" Value="0,2,2,0" />
         <Setter Property="CornerRadius" Value="10" />
@@ -90,7 +90,7 @@
             </Transitions>
         </Setter>
         <Style Selector="^:pointerover">
-            <Setter Property="Background" Value="{DynamicResource Gray700}" />
+            <Setter Property="Background" Value="{DynamicResource BgLayer3Brush}" />
         </Style>
 
         <Style Selector="^ > Grid">
@@ -107,7 +107,7 @@
             </Setter>
         </Style>
         <Style Selector="^:pointerover > Grid">
-            <Setter Property="RenderTransform" Value="scale(1.02) translateX(5px)" />
+            <Setter Property="RenderTransform" Value="translateX(5px)" />
         </Style>
         <Style Selector="^.pressed > Grid">
             <Setter Property="RenderTransform" Value="scale(0.98)" />
@@ -133,10 +133,10 @@
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="CornerRadius" Value="20" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Background" Value="{DynamicResource DarkGray4}" />
+        <Setter Property="Background" Value="{DynamicResource BgLayer2Brush}" />
         <Setter Property="Margin" Value="0,0,20,0" />
         <Style Selector="^ /template/ Border#PART_BorderElement">
-            <Setter Property="BorderBrush" Value="{DynamicResource Primary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource TextMutedBrush}" />
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="BorderBrush" Duration="0:0:0.3" Easing="QuarticEaseOut" />
@@ -146,12 +146,12 @@
             </Setter>
         </Style>
         <Style Selector="^:focus /template/ Border#PART_BorderElement">
-            <Setter Property="BorderBrush" Value="{DynamicResource Primary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBaseBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource DarkGray3}" />
+            <Setter Property="Background" Value="{DynamicResource BgLayer3Brush}" />
         </Style>
         <Style Selector="^:pointerover /template/ Border#PART_BorderElement">
-            <Setter Property="Background" Value="{DynamicResource DarkGray3}" />
+            <Setter Property="Background" Value="{DynamicResource BgLayer3Brush}" />
         </Style>
     </Style>
     
@@ -160,7 +160,7 @@
         <Setter Property="CornerRadius" Value="20"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Style Selector="^ /template/ Border#PART_BorderElement">
-            <Setter Property="BorderBrush" Value="{DynamicResource Gray300}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource TextMutedBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Transitions">
                 <Transitions>
@@ -170,7 +170,7 @@
             </Setter>
         </Style>
         <Style Selector="^:focus /template/ Border#PART_BorderElement">
-            <Setter Property="BorderBrush" Value="{DynamicResource Primary}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimaryBrush}"/>
         </Style>
     </Style>
 
@@ -194,17 +194,17 @@
             </ControlTemplate>
         </Setter>
         <Style Selector="^:pointerover">
-            <Setter Property="Background" Value="{DynamicResource Gray900}" />
+            <Setter Property="Background" Value="{DynamicResource BgLayer0Brush}" />
             <Setter Property="RenderTransform" Value="scale(1.05)" />
         </Style>
         <Style Selector="^:pressed">
             <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
-                <Setter Property="Background" Value="{DynamicResource Gray700}" />
+                <Setter Property="Background" Value="{DynamicResource BgLayer1Brush}" />
                 <Setter Property="RenderTransform" Value="scale(0.95)" />
             </Style>
         </Style>
         <Style Selector="^ PathIcon">
-            <Setter Property="Foreground" Value="{DynamicResource Gray400}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="Foreground" Duration="0:0:0.2" />
@@ -212,7 +212,7 @@
             </Setter>
         </Style>
         <Style Selector="^:pointerover PathIcon">
-            <Setter Property="Foreground" Value="{DynamicResource Primary}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBaseBrush}" />
         </Style>
     </Style>
     
@@ -234,17 +234,17 @@
             </ControlTemplate>
         </Setter>
         <Style Selector="^:pointerover">
-            <Setter Property="Background" Value="{DynamicResource Gray900}" />
+            <Setter Property="Background" Value="{DynamicResource BgLayer0Brush}" />
             <Setter Property="RenderTransform" Value="scale(1.05)" />
         </Style>
         <Style Selector="^:pressed">
             <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
-                <Setter Property="Background" Value="{DynamicResource Gray700}" />
+                <Setter Property="Background" Value="{DynamicResource BgLayer1Brush}" />
                 <Setter Property="RenderTransform" Value="scale(0.95)" />
             </Style>
         </Style>
         <Style Selector="^ PathIcon">
-            <Setter Property="Foreground" Value="{DynamicResource Gray100}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="Foreground" Duration="0:0:0.2" />
@@ -252,7 +252,7 @@
             </Setter>
         </Style>
         <Style Selector="^:pointerover PathIcon">
-            <Setter Property="Foreground" Value="{DynamicResource Primary}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBaseBrush}" />
         </Style>
     </Style>
 
@@ -276,8 +276,8 @@
         </Setter>
         <Setter Property="Transitions">
             <Transitions>
-                <BrushTransition Property="Foreground" Duration="0:0:0.3" Easing="QuarticEaseOut"></BrushTransition>
-                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="QuarticEaseOut"></TransformOperationsTransition>
+                <BrushTransition Property="Foreground" Duration="0:0:0.3" Easing="QuarticEaseOut"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="QuarticEaseOut"/>
             </Transitions>
         </Setter>
         <Style Selector="^:pointerover">
@@ -295,11 +295,11 @@
         </Style>
         <Style Selector="^:pointerover ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource Primary}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentPrimaryBrush}"/>
         </Style>
         <Style Selector="^:pressed ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBaseBrush}"/>
         </Style>
     </Style>
     
@@ -309,8 +309,8 @@
         <Setter Property="Width" Value="48" />
         <Setter Property="Height" Value="48" />
         <Setter Property="CornerRadius" Value="15" />
-        <Setter Property="Foreground" Value="{DynamicResource Primary}" />
-        <Setter Property="Background" Value="{DynamicResource DarkGray1}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBaseBrush}" />
+        <Setter Property="Background" Value="{DynamicResource BgLayer0Brush}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Transitions">
             <Transitions>
@@ -342,14 +342,14 @@
             <Setter Property="RenderTransform" Value="scale(1.15)" />
         </Style>
         <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Gray900}" />
+            <Setter Property="Background" Value="{DynamicResource BgLayer1Brush}" />
             <Setter Property="RenderTransform" Value="scale(0.95)" />
         </Style>
         <Style Selector="^.expanded /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="RenderTransform" Value="rotate(-180deg)" />
         </Style>
         <Style Selector="^ PathIcon">
-            <Setter Property="Foreground" Value="{DynamicResource Primary}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBaseBrush}" />
         </Style>
     </Style>
     
@@ -357,8 +357,8 @@
     <Style Selector="CheckBox">
         <Style
             Selector="^ /template/ Border#NormalRectangle">
-            <Setter Property="Background" Value="{DynamicResource TrueTransparent}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Gray500}"/>
+            <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource TextMutedBrush}"/>
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="Background" Duration="0:0:0.2" Easing="QuarticEaseOut"/>
@@ -368,8 +368,8 @@
         </Style>
         <Style
             Selector="^:checked /template/ Border#NormalRectangle">
-            <Setter Property="Background" Value="{DynamicResource Primary}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Primary}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBaseBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBaseBrush}"/>
         </Style>
     </Style>
 
@@ -377,7 +377,7 @@
     <Style Selector="TabStripItem.PaneMenuItem">
         <Setter Property="CornerRadius" Value="10" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Primary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBaseBrush}" />
         <Setter Property="Width" Value="48" />
         <Setter Property="Height" Value="48" />
         <Setter Property="Margin" Value="6" />
@@ -389,7 +389,7 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Transitions">
             <Transitions>
-                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="QuarticEaseOut"></TransformOperationsTransition>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="QuarticEaseOut"/>
             </Transitions>
         </Setter>
         <Setter Property="Template">
@@ -401,8 +401,7 @@
                     BorderBrush="{TemplateBinding BorderBrush}"
                     Width="{TemplateBinding Width}"
                     Height="{TemplateBinding Height}"
-                    Margin="{TemplateBinding Margin}"
-                    Background="{DynamicResource Gray900}">
+                    Margin="{TemplateBinding Margin}">
                     <ContentPresenter
                         x:Name="PART_ContentPresenter"
                         HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -415,7 +414,7 @@
             </ControlTemplate>
         </Setter>
         <Style Selector="^ PathIcon">
-            <Setter Property="Foreground" Value="{DynamicResource Primary}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBaseBrush}" />
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="Foreground" Duration="0:0:0.3" Easing="QuarticEaseOut"></BrushTransition>
@@ -423,7 +422,7 @@
             </Setter>
         </Style>
         <Style Selector="^:selected PathIcon">
-            <Setter Property="Foreground" Value="{DynamicResource Gray100}" />
+            <Setter Property="Foreground" Value="{DynamicResource BgLayer2Brush}" />
         </Style>
         <Style Selector="^:pointerover">
             <Setter Property="RenderTransform" Value="scale(1.05)" />
@@ -444,43 +443,29 @@
     </Style>
     
     <!--GRIDS-->
-    <Style Selector="Grid.ChatBubbleSelfGrid">
+    <Style Selector="Grid.ChatBubbleGrid">
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="ColumnSpacing" Value="5"/>
-        <Setter Property="Background" Value="#00000000"/>
+        <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="0:0:0.3" Easing="QuarticEaseOut"></BrushTransition>
             </Transitions>
         </Setter>
         <Style Selector="^:pointerover">
-            <Setter Property="Background" Value="#33000000"/>
+            <Setter Property="Background" Value="{DynamicResource BgLayer1Brush}"/>
         </Style>
     </Style>
     
-    <Style Selector="Grid.ChatBubbleOtherGrid">
-        <Setter Property="HorizontalAlignment" Value="Stretch"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="ColumnSpacing" Value="5"/>
-        <Setter Property="Background" Value="#00000000"/>
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.3" Easing="QuarticEaseOut"></BrushTransition>
-            </Transitions>
-        </Setter>
-        <Style Selector="^:pointerover">
-            <Setter Property="Background" Value="#33000000"/>
-        </Style>
-    </Style>
     
     <!-- TEXTBLOCK -->
     <Style Selector="TextBlock.TitleEmphasized">
-        <Setter Property="Foreground" Value="{DynamicResource Primary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style Selector="TextBlock.SubtitleEmphasized">
-        <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontWeight" Value="Regular"/>
     </Style>
 

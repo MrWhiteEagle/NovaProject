@@ -21,10 +21,6 @@ public partial class UserList : UserControl
     public static readonly RoutedEvent<OpenConversationEventArgs> OpenConversationEvent =
         RoutedEvent.Register<UserListViewModel, OpenConversationEventArgs>(
             nameof(OpenConversationEvent), RoutingStrategies.Bubble);
-
-    public static readonly RoutedEvent<OpenServerEventArgs> OpenServerEvent =
-        RoutedEvent.Register<UserListViewModel, OpenServerEventArgs>(
-            nameof(OpenServerEvent), RoutingStrategies.Bubble);
     
     //Pressed state
     private void UserTile_PointerDown(object? sender, PointerPressedEventArgs e)
