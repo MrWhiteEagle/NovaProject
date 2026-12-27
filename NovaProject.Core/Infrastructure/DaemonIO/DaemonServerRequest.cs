@@ -15,12 +15,22 @@ public class DaemonServerRequest
 public enum DaemonRequestType
 {
     Ping,
+    
     LoginUser,
+    LogoutUser,
     RegisterUser,
     LockVault,
-    LoadServerList,
-    LoadLocalUserList,
-    LoadUserConversation,
+    
+    ConnectToServer,
+    DisconnectFromServer,
+    
+    RequestKnownServerList,
+    RequestKnownServerUserList,
+    RequestFullServerUserList,
+    RequestUserConversation,
+    
+    
     MessageOutbound,
-    MessageInbound
+    MessageInbound,
+    SendPrivateConversationRequest,
 }

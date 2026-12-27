@@ -156,13 +156,13 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
             case DaemonRequestType.LockVault:
                 break;
             
-            case DaemonRequestType.LoadServerList:
+            case DaemonRequestType.RequestKnownServerList:
                 await responseWriter.WriteAsync(new DaemonServerResponse(
                     DaemonResponseType.LoadServerList,
                     JsonSerializer.Serialize(PlaceHolderData.PlaceHolderServerData, JsonOptions)), ct);
                 break;
             
-            case DaemonRequestType.LoadLocalUserList: 
+            case DaemonRequestType.RequestKnownServerUserList: 
                 await responseWriter.WriteAsync(new DaemonServerResponse(
                     DaemonResponseType.LoadUserList,
                     JsonSerializer.Serialize(PlaceHolderData.PlaceholderUserData, JsonOptions)), ct);
@@ -176,7 +176,7 @@ public class DaemonWorker(UserProfileService profileService, UserVaultManager va
                 await HandlePrivateMessageIncomingAsync(request, responseWriter, ct);
                 break;
             
-            case DaemonRequestType.LoadUserConversation: 
+            case DaemonRequestType.RequestUserConversation: 
                 await HandleLoadingUserConversationAsync(request, responseWriter, ct); 
                 break;
             

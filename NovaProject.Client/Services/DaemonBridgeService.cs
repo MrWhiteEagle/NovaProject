@@ -67,9 +67,7 @@ public class DaemonBridgeService
     public void Start()
     {
         if (_supervisorTask == null)
-        {
             _supervisorTask = Task.Run(() => ConnectionSupervisorLoopAsync(_cts.Token));
-        }
     }
 
     private async Task ConnectionSupervisorLoopAsync(CancellationToken ct)
@@ -228,44 +226,41 @@ public class DaemonBridgeService
 
     
     #region Public Consumer Commands (Cosumed by ChatService and Login)
-    public void SendRequest(DaemonServerRequest request)
-    {
+    public void SendRequest(DaemonServerRequest request) =>
         _outgoingChannel.Writer.TryWrite(request);
-    }
 
-    public void RequestUserList()
-    {
-        SendRequest(new DaemonServerRequest(DaemonRequestType.LoadLocalUserList));
-    }
 
-    public void RequestServerList()
-    {
-        SendRequest(new DaemonServerRequest(DaemonRequestType.LoadServerList));
-    }
+    public void Login(string username, string password) =>
+        SendRequest(new DaemonServerRequest(DaemonRequestType.LoginUser, JsonSerializer.Serialize(new ProfileCredentialsDto(username, password), _serializerOptions)));
+    public void Logout() => 
+        SendRequest(new DaemonServerRequest(DaemonRequestType.LogoutUser));
 
-    public void Login(string username, string password)
-    {
-        var payload = JsonSerializer.Serialize(new ProfileCredentialsDto(username, password), _serializerOptions);
-        SendRequest(new DaemonServerRequest(DaemonRequestType.LoginUser, payload));
-    }
+    public void Register(string username, string password) =>
+        SendRequest(new DaemonServerRequest(DaemonRequestType.RegisterUser, JsonSerializer.Serialize(new ProfileCredentialsDto(username, password), _serializerOptions)));
+    public void LockVault() => 
+        SendRequest(new DaemonServerRequest(DaemonRequestType.LockVault));
 
-    public void Register(string username, string password)
-    {
-        var payload = JsonSerializer.Serialize(new ProfileCredentialsDto(username, password), _serializerOptions);
-        SendRequest(new DaemonServerRequest(DaemonRequestType.RegisterUser, payload));
-    }
+    
+    public void ConnectToServer(ServerData server) =>
+        SendRequest(new DaemonServerRequest(DaemonRequestType.ConnectToServer, JsonSerializer.Serialize(server, _serializerOptions)));
 
-    public void SendMessage(MessageData message)
-    {
-        var payload = JsonSerializer.Serialize(message, _serializerOptions);
-        SendRequest(new DaemonServerRequest(DaemonRequestType.MessageOutbound, payload));
-    }
-
-    public void LoadConversation(LocalUid conversation)
-    {
-        var payload = JsonSerializer.Serialize(conversation, _serializerOptions);
-        SendRequest(new DaemonServerRequest(DaemonRequestType.LoadUserConversation, payload));
-    }
+    public void DisconnectFromServer() =>
+        SendRequest(new DaemonServerRequest(DaemonRequestType.DisconnectFromServer));
+    
+    
+    public void RequestServerList() => 
+        SendRequest(new DaemonServerRequest(DaemonRequestType.RequestKnownServerList));
+    public void RequestKnownUserList() => 
+        SendRequest(new DaemonServerRequest(DaemonRequestType.RequestKnownServerUserList));
+    public void RequestFullServerUserList() => 
+        SendRequest(new DaemonServerRequest(DaemonRequestType.RequestFullServerUserList));
+    public void LoadConversation(LocalUid conversation) => 
+        SendRequest(new DaemonServerRequest(DaemonRequestType.RequestUserConversation, JsonSerializer.Serialize(conversation, _serializerOptions)));
+    
+    public void SendMessage(MessageData message) => 
+        SendRequest(new DaemonServerRequest(DaemonRequestType.MessageOutbound, JsonSerializer.Serialize(message, _serializerOptions)));
+    public void SendPrivateConversationRequest(string serverHandle) =>
+        SendRequest(new DaemonServerRequest(DaemonRequestType.SendPrivateConversationRequest, serverHandle));
     
     #endregion
     
@@ -330,9 +325,7 @@ public class DaemonBridgeService
         _outgoingChannel.Writer.Complete();
 
         if (_supervisorTask != null)
-        {
             await _supervisorTask;
-        }
         
         _cts.Dispose();
         GC.SuppressFinalize(this);

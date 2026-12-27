@@ -20,13 +20,9 @@
                 DataContext="{Binding AddConversationOverlay}"
                 ZIndex="50"/>
             <ProgressBar 
+                Classes="InfiniteProgressBar"
                 IsVisible="{Binding !WasUserListLoaded}" 
-                VerticalAlignment="Center" 
-                HorizontalAlignment="Center" 
-                ZIndex="10" 
-                IsIndeterminate="True"
-                Foreground="{StaticResource AccentPrimaryBrush}"
-            />
+                ZIndex="10" />
             <SplitView
                 DisplayMode="CompactInline"
                 IsVisible="{Binding WasUserListLoaded}"
@@ -78,8 +74,7 @@
                                 <Button
                                     Classes="SimpleTextButton"
                                     Command="{Binding OpenAddNewConversationOverlayCommand}"
-                                    Foreground="{DynamicResource TextPrimaryBrush}"
-                                    FontWeight="Bold">
+                                    Foreground="{DynamicResource TextPrimaryBrush}">
                                     Add new +
                                 </Button>
                             </StackPanel>

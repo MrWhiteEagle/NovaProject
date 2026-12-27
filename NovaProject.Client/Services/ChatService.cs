@@ -55,123 +55,86 @@ public class ChatService
     private void OnBridgeAuthenticationSucceeded(object? sender, string rawProfile)
     {
         LocalUid currentProfile = LocalUid.Parse(rawProfile);
-        Dispatcher.UIThread.Post(() =>
-        {
-            CurrentProfileId = currentProfile;
-            IsAuthenticated = true;
+        CurrentProfileId = currentProfile;
+        IsAuthenticated = true;
             
-            AuthenticationSucceeded?.Invoke(this, currentProfile);
-        });
+        AuthenticationSucceeded?.Invoke(this, currentProfile);
     }
 
     private void OnBridgeAuthenticationFailed(object? sender, string reason)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            IsAuthenticated = false;
-            AuthenticationFailed?.Invoke(this, reason);
-        });
+        IsAuthenticated = false;
+        AuthenticationFailed?.Invoke(this, reason);
     }
 
     private void OnBridgeRegisterFailed(object? sender, string reason)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            RegisterFailed?.Invoke(this, reason);
-        });
+        RegisterFailed?.Invoke(this, reason);
     }
 
     private void OnBridgeRegisterSucceeded(object? sender, EventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            RegisterSucceeded?.Invoke(this, EventArgs.Empty);
-        });
+        RegisterSucceeded?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnBridgeVaultTampered(object? sender, string details)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            VaultTampered?.Invoke(this, details);
-        });
+        VaultTampered?.Invoke(this, details);
     }
 
     private void OnBridgeConnectionStateChanged(object? sender, bool isConnected)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (!isConnected)
-            {
-                IsAuthenticated = false;
-            }
-        });
+        if (!isConnected)
+            IsAuthenticated = false;
     }
 
     private void OnBridgeMessageReceived(object? sender, MessageData message)
     {
         var conversationContext = LocalUid.Parse(message.ConversationId);
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (_loadedChats.TryGetValue(conversationContext, out var chat))
-            {
-                chat.Messages.Add(message);
-            }
-            else
-            {
-                NovaLogger.LogError($"[CHAT SERVICE] Received message for nonexistent {conversationContext}.");
-            }
-        });
+        if (_loadedChats.TryGetValue(conversationContext, out var chat))
+            chat.Messages.Add(message);
+        else
+            NovaLogger.LogError($"[CHAT SERVICE] Received message for nonexistent {conversationContext}.");
     }
 
     private void OnBridgeConversationLoaded(object? sender, ConversationHistoryDto historyDto)
     {
         var uid = LocalUid.Parse(historyDto.ConversationContext);
-        Dispatcher.UIThread.Post(() => 
-        {
-            if (_loadedChats.TryGetValue(uid, out var chat))
-            {
-                chat.UpdateChatHistory(historyDto.Messages);
-            }
-            else
-            {
-                NovaLogger.LogError($"[CHAT SERVICE] Received chat history for an unrequested and unloaded conversation with id {uid}");
-            }
-        });
+        if (_loadedChats.TryGetValue(uid, out var chat))
+            chat.UpdateChatHistory(historyDto.Messages);
+        else
+            NovaLogger.LogError($"[CHAT SERVICE] Received chat history for an unrequested and unloaded conversation with id {uid}");
     }
 
     private void OnBridgeUserListReceived(object? sender, List<LocalUid> userList)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            LocalUserList.Clear();
-            foreach (var user in userList)
-            {
-                LocalUserList.Add(user);
-            }
-            UserListUpdated?.Invoke(this, userList);
-        });
+        LocalUserList.Clear();
+        foreach (var user in userList)
+            LocalUserList.Add(user);
+        UserListUpdated?.Invoke(this, userList);
     }
 
     private void OnBridgeServerListReceived(object? sender, List<ServerData> serverList)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            ServerList.Clear();
-            foreach (var server in serverList)
-            {
-                ServerList.Add(server);
-            }
-            ServerListUpdated?.Invoke(this, serverList);
-        });
+        ServerList.Clear();
+        foreach (var server in serverList)
+            ServerList.Add(server);
+        ServerListUpdated?.Invoke(this, serverList);
     }
     #endregion
     
     #region UI Commands
     public void Login(string username, string password) => _bridge.Login(username, password);
+    public void Logout() => _bridge.Logout();
     public void Register(string username, string password) => _bridge.Register(username, password);
-    public void RefreshLocalUsers() => _bridge.RequestUserList();
+    public void LockVault() => _bridge.LockVault();
+    
+    public void ConnectToServer(ServerData data) => _bridge.ConnectToServer(data);
+    public void DisconnectFromServer() => _bridge.DisconnectFromServer();
+    
     public void RefreshServerList() => _bridge.RequestServerList();
+    public void RefreshLocalUsers() => _bridge.RequestKnownUserList();
+    public void RequestFullServerList() => _bridge.RequestFullServerUserList();
     public ChatBodyViewModel LoadConversation(LocalUid localUid)
     {
         if (_loadedChats.TryGetValue(localUid, out var chat))
@@ -181,6 +144,7 @@ public class ChatService
         _loadedChats.Add(localUid, newChat);
         return newChat;
     }
+    
     public void SendMessage(MessageData msg)
     {
         if (!IsAuthenticated || CurrentProfileId == null)
@@ -192,6 +156,7 @@ public class ChatService
         OnBridgeMessageReceived(this, msg);
         _bridge.SendMessage(msg);
     }
+    public void SendPrivateConversationRequest(string serverHandle) => _bridge.SendPrivateConversationRequest(serverHandle);
     
     #endregion
     
