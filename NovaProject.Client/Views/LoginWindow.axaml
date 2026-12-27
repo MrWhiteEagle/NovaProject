@@ -3,7 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:NovaProject.Client.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="720"
              x:Class="NovaProject.Client.Views.LoginWindow"
              x:DataType="vm:LoginWindowViewModel"
              Background="{StaticResource BgLayer0Brush}">
@@ -15,24 +15,25 @@
             <TextBox 
                 Classes="LoginTextBox"
                 Watermark="Username" 
-                MaxWidth="500" 
-                HorizontalContentAlignment="Center" 
                 Text="{Binding UserNameInput, Mode=TwoWay}"/>
             <MaskedTextBox 
                 Classes="LoginTextBox"
                 Watermark="Password" 
-                MaxWidth="500" 
-                HorizontalContentAlignment="Center" 
                 Text="{Binding PasswordInput, Mode=TwoWay}" 
-                RevealPassword="{Binding ShowPasswordInput}"/>
+                RevealPassword="{Binding ShowPasswordInput}"
+                PasswordChar="*"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <CheckBox IsChecked="{Binding ShowPasswordInput}"/>
                 <TextBlock FontSize="12" VerticalAlignment="Center" Text="Show Password"/>
             </StackPanel>
             <Panel Margin="0,5"></Panel>
-            <TextBlock Text="{Binding ResponseMessage, FallbackValue='SAMPLE_ERROR_LOG'}" Foreground="DarkRed" HorizontalAlignment="Center"/>
-            <Button HorizontalAlignment="Center" Command="{Binding TryLogInCommand}">Login</Button>
-            <Button Command="{Binding ToggleRegisterCommand}" Classes="SimpleTextButton" FontSize="10" HorizontalAlignment="Center">Don't have an account? REGISTER HERE!</Button>
+            <TextBlock Text="{Binding ResponseMessage, FallbackValue='SAMPLE_ERROR_LOG'}" Foreground="{DynamicResource StatusDndBrush}" HorizontalAlignment="Center"/>
+            <Button Classes="NormalButton" HorizontalAlignment="Center" Command="{Binding TryLogInCommand}">
+                Login
+            </Button>
+            <Button Command="{Binding ToggleRegisterCommand}" Classes="SimpleTextButton" FontSize="10" HorizontalAlignment="Center">
+                Don't have an account? REGISTER HERE!
+            </Button>
         </StackPanel>
         <StackPanel Spacing="5" VerticalAlignment="Center" IsVisible="{Binding IsRegistrationToggled}">
             <TextBlock Classes="TitleEmphasized" FontSize="16" HorizontalAlignment="Center" Text="Register"/>
@@ -41,21 +42,17 @@
             <TextBox 
                 Classes="LoginTextBox"
                 Watermark="Username" 
-                MaxWidth="500" 
-                HorizontalContentAlignment="Center" 
                 Text="{Binding RegisterUserNameInput, Mode=TwoWay}"/>
             <MaskedTextBox 
                 Classes="LoginTextBox"
                 Watermark="Password" 
-                MaxWidth="500" 
-                HorizontalContentAlignment="Center" 
                 Text="{Binding RegisterPasswordInput, Mode=TwoWay}" 
+                PasswordChar="*"
                 RevealPassword="{Binding ShowRegisterPasswordInput}"/>
             <MaskedTextBox 
                 Classes="LoginTextBox"
                 Watermark="Repeat Password" 
-                MaxWidth="500" 
-                HorizontalContentAlignment="Center" 
+                PasswordChar="*"
                 Text="{Binding RegisterRepeatPasswordInput, Mode=TwoWay}" 
                 RevealPassword="{Binding ShowRegisterPasswordInput}"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -63,9 +60,13 @@
                 <TextBlock FontSize="12" VerticalAlignment="Center" Text="Show Password"/>
             </StackPanel>
             <Panel Margin="0,5"></Panel>
-            <TextBlock Text="{Binding ResponseMessage, FallbackValue='SAMPLE_ERROR_LOG'}" Foreground="DarkRed" HorizontalAlignment="Center"/>
-            <Button HorizontalAlignment="Center" Command="{Binding TryRegisterCommand}">Register</Button>
-            <Button Command="{Binding ToggleRegisterCommand}" Classes="SimpleTextButton" FontSize="10" HorizontalAlignment="Center">Have an account? Log in HERE</Button>
+            <TextBlock Text="{Binding ResponseMessage, FallbackValue='SAMPLE_ERROR_LOG'}" Foreground="{DynamicResource StatusDndBrush}" HorizontalAlignment="Center"/>
+            <Button Classes="NormalButton" HorizontalAlignment="Center" Command="{Binding TryRegisterCommand}">
+                Register
+            </Button>
+            <Button Command="{Binding ToggleRegisterCommand}" Classes="SimpleTextButton" FontSize="10" HorizontalAlignment="Center">
+                Have an account? Log in HERE
+            </Button>
         </StackPanel>
     </Grid>
 </UserControl>

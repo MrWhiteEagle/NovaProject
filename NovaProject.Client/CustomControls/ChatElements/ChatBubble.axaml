@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ce="clr-namespace:NovaProject.Client.CustomControls.ChatElements"
+             xmlns:cc="clr-namespace:NovaProject.Client.CustomControls"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="NovaProject.Client.CustomControls.ChatElements.ChatBubble"
              x:DataType="ce:ChatBubble"
@@ -14,16 +15,12 @@
         Classes="ChatBubble">
     <Grid
         ColumnDefinitions="Auto, Auto, *, Auto, Auto, Auto, Auto"
-        RowDefinitions="50, Auto"
+        RowDefinitions="Auto, Auto"
         IsVisible="{Binding !IsIncoming}">
         <Border 
             Grid.Row="0" Grid.Column="0" Grid.RowSpan="2"
             Classes="ChatBubble_AvatarPictureBorder">
-            <Image
-                Source="/Assets/user.png"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Stretch="Uniform"/>
+            <cc:UserIconImage ClipToBounds="False"/>
         </Border>
         <TextBlock
             Grid.Row="0" Grid.Column="1"

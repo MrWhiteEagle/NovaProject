@@ -8,14 +8,13 @@
              x:DataType="ccvm:ChatInputViewModel">
     <Border
         x:Name="ChatField"
-        Classes="ChatTitleBar">
+        Classes="ChatInputBar">
         <Grid ColumnDefinitions="*, 48, 48, 48">
             <TextBox
+                x:Name="ChatInputBox"
                 Classes="MessageInput"
                 Watermark="Message..."
-                x:Name="ChatInputBox"
-                Text="{Binding InputText, Mode=TwoWay}"
-                >
+                Text="{Binding InputText, Mode=TwoWay}">
                 <TextBox.KeyBindings>
                     <KeyBinding 
                         Command="{Binding SendMessageCommand}"

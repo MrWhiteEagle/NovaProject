@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:customControls="clr-namespace:NovaProject.Client.CustomControls"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="NovaProject.Client.CustomControls.AddConversationOverlayUserTile"
+             x:Name="ElementRoot"
+             Height="60">
+    <Border
+        Padding="10" 
+        CornerRadius="15"
+        Background="{DynamicResource BgLayer2Brush}">
+        <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10">
+            <customControls:UserIconImage Grid.Column="0"/>
+            <TextBlock 
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                FontSize="16" FontWeight="Thin"
+                Foreground="{DynamicResource TextPrimaryBrush}"
+                Text="{Binding ServerUserUid.Name, ElementName=ElementRoot, FallbackValue=USER_NAME}"/>
+            <Button
+                Grid.Column="2"
+                Classes="RegularIconButton">
+                <PathIcon Data="{StaticResource SendRegular}"/>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

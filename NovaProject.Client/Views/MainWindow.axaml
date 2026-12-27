@@ -16,150 +16,147 @@
         <views:LoginWindow 
             DataContext="{Binding LoginWindow}"/>
         <Grid IsVisible="{Binding IsLoggedIn}">
-        <ProgressBar 
-            IsVisible="{Binding !WasUserListLoaded}" 
-            VerticalAlignment="Center" 
-            HorizontalAlignment="Center" 
-            ZIndex="10" 
-            IsIndeterminate="True"
-            Foreground="{StaticResource AccentPrimaryBrush}"
+            <customControls:AddConversationOverlay
+                DataContext="{Binding AddConversationOverlay}"
+                ZIndex="50"/>
+            <ProgressBar 
+                IsVisible="{Binding !WasUserListLoaded}" 
+                VerticalAlignment="Center" 
+                HorizontalAlignment="Center" 
+                ZIndex="10" 
+                IsIndeterminate="True"
+                Foreground="{StaticResource AccentPrimaryBrush}"
             />
-        <SplitView
-            DisplayMode="CompactInline"
-            IsVisible="{Binding WasUserListLoaded}"
-            IsPaneOpen="{Binding IsPaneOpen}"
-            CompactPaneLength="60">
-        <SplitView.Pane>
-            <Grid
-                ColumnDefinitions="*"
-                RowDefinitions="Auto, Auto, *, Auto"
-                Background="{DynamicResource BgLayer0Brush}">
-                <Grid ColumnDefinitions="Auto,*" RowDefinitions="60">
+            <SplitView
+                DisplayMode="CompactInline"
+                IsVisible="{Binding WasUserListLoaded}"
+                IsPaneOpen="{Binding IsPaneOpen}"
+                CompactPaneLength="60">
+                <SplitView.Pane>
+                    <Grid
+                        ColumnDefinitions="*"
+                        RowDefinitions="Auto, Auto, *, Auto"
+                        Background="{DynamicResource BgLayer0Brush}">
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="60">
+                            <Border
+                                Padding="15,0"
+                                IsVisible="{Binding IsPaneOpen}">
+                                <Grid
+                                    ColumnDefinitions="Auto, Auto" ColumnSpacing="10">
+                                    <PathIcon
+                                        Grid.Column="0"
+                                        Width="32" Height="32"
+                                        Data="{DynamicResource GlobeRegular}"
+                                        Foreground="{StaticResource AccentBaseBrush}"/>
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center"
+                                        Foreground="{DynamicResource TextPrimaryBrush}"
+                                        FontSize="18" FontWeight="Light"
+                                        Text="Server_Name"/>
+                                </Grid>
+                            </Border>
+                            <Button
+                                Grid.Column="1"
+                                Command="{Binding TogglePaneCommand}"
+                                Classes="PaneOpenButton"
+                                Classes.expanded="{Binding IsPaneOpen}">
+                                <PathIcon
+                                    Data="{DynamicResource ArrowRightRegular}">
+                                </PathIcon>
+                            </Button>
+                        </Grid>
+                        <Border
+                            Grid.Row="1">
+                            <StackPanel
+                                Orientation="Horizontal"
+                                VerticalAlignment="Stretch"
+                                HorizontalAlignment="Right"
+                                Margin="15"
+                                IsVisible="{Binding IsPaneOpen}">
+                                <Button
+                                    Classes="SimpleTextButton"
+                                    Command="{Binding OpenAddNewConversationOverlayCommand}"
+                                    Foreground="{DynamicResource TextPrimaryBrush}"
+                                    FontWeight="Bold">
+                                    Add new +
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                        <ContentControl 
+                            Content="{Binding UserList}"
+                            Grid.Row="2">
+                            <ContentControl.DataTemplates>
+                                <DataTemplate DataType="cvm:UserListViewModel">
+                                    <customControls:UserList/>
+                                </DataTemplate>
+                            </ContentControl.DataTemplates>
+                        </ContentControl>
+                        <Border
+                            x:Name="UserProfileTile"
+                            Grid.Row="3"
+                            Cursor="Hand"
+                            Background="Transparent"
+                            Padding="0,3,0,3"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Center">
+                            <Grid
+                                ColumnDefinitions="60, *"
+                                RowDefinitions="48">
+                                <customControls:UserIconImage></customControls:UserIconImage>
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding ThisUser.Name}">
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </SplitView.Pane>
+                <SplitView.Content>
                     <Border
-                        Padding="15,0"
-                        IsVisible="{Binding IsPaneOpen}">
-                    <Grid
-                        ColumnDefinitions="Auto, Auto" ColumnSpacing="10">
-                        <PathIcon
-                            Grid.Column="0"
-                            Width="32"
-                            Height="32"
-                            Data="{DynamicResource GlobeRegular}"
-                            Foreground="{StaticResource AccentBaseBrush}"/>
-                        <TextBlock
-                            Grid.Column="1"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Center"
-                            Foreground="{DynamicResource TextPrimaryBrush}"
-                            FontSize="18" FontWeight="Light"
-                            Text="Server_Name"/>
-                    </Grid>
+                        CornerRadius="10,0,0,10"
+                        Background="{DynamicResource BgLayer1Brush}">
+                        <Grid>
+                            <Panel
+                                VerticalAlignment="Stretch"
+                                HorizontalAlignment="Stretch"
+                                IsVisible="{Binding !IsContextInitialized}">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Center">
+                                    Nothing here but us, Chickens!
+                                </TextBlock>
+                            </Panel>
+                            <Grid RowDefinitions="100, *, Auto" IsVisible="{Binding IsContextInitialized}">
+                                <customControls:ChatTitlebar
+                                    x:Name="ChatTitle"
+                                    DataContext="{Binding Titlebar}"
+                                    ZIndex="1">
+                                </customControls:ChatTitlebar>
+                                <ContentControl
+                                    Grid.Row="0"
+                                    Grid.RowSpan="3"
+                                    ZIndex="0"
+                                    Content="{Binding Body}">
+                                    <ContentControl.DataTemplates>
+                                        <DataTemplate DataType="{x:Type cvm:ChatBodyViewModel}">
+                                            <cc:ChatBody></cc:ChatBody>
+                                        </DataTemplate>
+                                    </ContentControl.DataTemplates>
+                                </ContentControl>
+                                <cc:ChatInput
+                                    x:Name="ChatField"
+                                    Grid.Row="2"
+                                    ZIndex="1"
+                                    DataContext="{Binding Input}">
+                                </cc:ChatInput>
+                            </Grid>
+                        </Grid>
                     </Border>
-                    <Button
-                        Grid.Column="1"
-                        Command="{Binding TogglePaneCommand}"
-                        Classes="PaneOpenButton"
-                        Classes.expanded="{Binding IsPaneOpen}">
-                        <PathIcon
-                            Data="{DynamicResource ArrowRightRegular}">
-                        </PathIcon>
-                    </Button>
-                </Grid>
-                <Border
-                    Grid.Row="1">
-                    <StackPanel
-                        Orientation="Horizontal"
-                        VerticalAlignment="Stretch"
-                        HorizontalAlignment="Right"
-                        Margin="15"
-                        IsVisible="{Binding IsPaneOpen}">
-                        <Button
-                            Classes="SimpleTextButton"
-                            Foreground="{DynamicResource TextPrimaryBrush}"
-                            FontWeight="Bold">
-                            Add new +
-                        </Button>
-                    </StackPanel>
-                </Border>
-                <ContentControl 
-                    Content="{Binding UserList}"
-                    Grid.Row="2">
-                    <ContentControl.DataTemplates>
-                        <DataTemplate DataType="cvm:UserListViewModel">
-                            <customControls:UserList>
-
-                            </customControls:UserList>
-                        </DataTemplate>
-                    </ContentControl.DataTemplates>
-                </ContentControl>
-                <Border
-                    x:Name="UserProfileTile"
-                    Grid.Row="3"
-                    Cursor="Hand"
-                    Background="Transparent"
-                    Padding="0,3,0,3"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Center"
-                    >
-                    <Grid
-                        ColumnDefinitions="60, *"
-                        RowDefinitions="48">
-                        <cc:UserIconImage></cc:UserIconImage>
-                        <TextBlock
-                            Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Text="{Binding ThisUser.Name}">
-                        </TextBlock>
-                    </Grid>
-                </Border>
-            </Grid>
-        </SplitView.Pane>
-        <SplitView.Content>
-                <Border
-                    CornerRadius="10,0,0,10"
-                    Background="{DynamicResource BgLayer1Brush}"
-                >
-                <Grid>
-                    <Panel
-                        VerticalAlignment="Stretch"
-                        HorizontalAlignment="Stretch"
-                        IsVisible="{Binding !IsContextInitialized}">
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            HorizontalAlignment="Center">
-                            Nothing here but us, Chickens!
-                        </TextBlock>
-                    </Panel>
-                    <Grid RowDefinitions="100, *, Auto" IsVisible="{Binding IsContextInitialized}">
-                    <customControls:ChatTitlebar
-                            x:Name="ChatTitle"
-                            DataContext="{Binding Titlebar}"
-                            ZIndex="1">
-                    </customControls:ChatTitlebar>
-                    <ContentControl
-                        Grid.Row="0"
-                        Grid.RowSpan="3"
-                        ZIndex="0"
-                        Content="{Binding Body}">
-                        <ContentControl.DataTemplates>
-                            <DataTemplate DataType="{x:Type cvm:ChatBodyViewModel}">
-                                <cc:ChatBody></cc:ChatBody>
-                            </DataTemplate>
-                        </ContentControl.DataTemplates>
-                    </ContentControl>
-                    <cc:ChatInput
-                        x:Name="ChatField"
-                        Grid.Row="2"
-                        ZIndex="1"
-                        DataContext="{Binding Input}">
-                    </cc:ChatInput>
-                    </Grid>
-                </Grid>
-            </Border>
-        </SplitView.Content>
-    </SplitView>
-        
+                </SplitView.Content>
+            </SplitView>
+        </Grid>
     </Grid>
-    </Grid>
-
 </Window>

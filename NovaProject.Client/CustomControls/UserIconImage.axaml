@@ -3,26 +3,12 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="NovaProject.CustomControls.UserIconImage">
+             x:Class="NovaProject.Client.CustomControls.UserIconImage">
     <Border
-        Width="36"
-        Height="36"
-        CornerRadius="30"
-        BorderBrush="{DynamicResource TextMutedBrush}"
-        BorderThickness="1"
-        Padding="1"
-        HorizontalAlignment="Center">
-        <Border
-            BorderBrush="{DynamicResource StatusOnlineBrush}"
-            CornerRadius="30"
-            BorderThickness="1"
-            VerticalAlignment="Stretch"
-            HorizontalAlignment="Stretch">
+        Classes="UserIconImage">
+        <Border>
             <PathIcon
-                Data="{DynamicResource PersonRegular}"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Foreground="{DynamicResource TextMutedBrush}">
+                Data="{DynamicResource PersonRegular}">
             </PathIcon>
         </Border>
     </Border>

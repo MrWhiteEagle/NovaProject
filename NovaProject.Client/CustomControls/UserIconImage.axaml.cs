@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace NovaProject.CustomControls;
+namespace NovaProject.Client.CustomControls;
 
 public partial class UserIconImage : UserControl
 {

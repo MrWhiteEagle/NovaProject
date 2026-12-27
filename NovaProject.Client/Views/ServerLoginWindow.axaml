@@ -3,34 +3,54 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:NovaProject.Client.ViewModels"
+             xmlns:customControls="clr-namespace:NovaProject.Client.CustomControls"
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="720"
              x:DataType="vm:ServerLoginWindowViewModel"
              x:Class="NovaProject.Client.Views.ServerLoginWindow"
              Background="{StaticResource BgLayer0Brush}"
              Padding="30">
-    <Grid ColumnDefinitions="*,2*">
-        <StackPanel
-            Spacing="5"
-            Grid.Column="0">
-            <Image
-                MaxHeight="50" MaxWidth="50"
-                Margin="0,0,0,10"
-                Source="avares://NovaProject.Client/Assets/user.png"/>  
-            <Rectangle Height="1"
-                       Fill="{StaticResource BgLayer4Brush}"/>
-            <TextBlock FontSize="16" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="Thin">
-                Welcome, USERNAME!
-            </TextBlock>
-            <TextBlock
-                FontSize="14" FontWeight="Thin"
-                Foreground="{StaticResource TextSecondaryBrush}"
-                Text="Pick a server to log in, or add a new one below."/>
-        </StackPanel>
-        <StackPanel
+    <Grid ColumnDefinitions="*,2*" ColumnSpacing="20">
+        <Grid RowDefinitions="50, *, Auto" RowSpacing="20">
+            <Viewbox Stretch="Uniform" MaxHeight="50">
+                <customControls:UserIconImage/>
+            </Viewbox>
+            <StackPanel
+                Grid.Row="1"
+                Spacing="5"
+                Grid.Column="0">
+                <Rectangle 
+                    Height="1"
+                    Fill="{StaticResource BgLayer4Brush}"/>
+                <TextBlock FontSize="16" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="Thin">
+                    Welcome, USERNAME!
+                </TextBlock>
+                <TextBlock
+                    FontSize="14" FontWeight="Thin"
+                    Foreground="{StaticResource TextSecondaryBrush}"
+                    Text="Pick a server to log in, or add a new one below."/>
+            </StackPanel>
+            <Button
+                Grid.Row="1"
+                Classes="NormalButton"
+                VerticalAlignment="Bottom" HorizontalAlignment="Right">Add new +</Button>
+        </Grid>
+        <Grid RowDefinitions="65,*" RowSpacing="5"
             Grid.Column="1">
-            <ScrollViewer>
-                <Border></Border>
+            <TextBox VerticalAlignment="Bottom" Classes="UniversalSearchBar"/>
+            <ScrollViewer
+                Grid.Row="1">
+                <UniformGrid Columns="4" VerticalAlignment="Top" HorizontalAlignment="Stretch" ColumnSpacing="10" RowSpacing="10">
+                    <customControls:LoginServerTile/>
+                    <customControls:LoginServerTile/>
+                    <customControls:LoginServerTile/>
+                    <customControls:LoginServerTile/>
+                    <customControls:LoginServerTile/>
+                    <customControls:LoginServerTile/>
+                    <customControls:LoginServerTile/>
+                    <customControls:LoginServerTile/>
+                    <customControls:LoginServerTile/>
+                </UniformGrid>
             </ScrollViewer>
-        </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>

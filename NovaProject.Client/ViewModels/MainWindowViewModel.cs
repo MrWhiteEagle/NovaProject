@@ -34,12 +34,15 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private bool _isContextInitialized;
     [ObservableProperty] private bool _wasUserListLoaded;
 
+    [ObservableProperty] private AddConversationOverlayViewModel _addConversationOverlay;
+
     public MainWindowViewModel(NotificationService notificationService, ChatService chatService)
     {
         _notificationService = notificationService;
         _chatService = chatService;
         Input = new ChatInputViewModel(chatService);
         LoginWindow = new LoginWindowViewModel(chatService);
+        AddConversationOverlay = new AddConversationOverlayViewModel();
 
         if (_chatService.CurrentProfileId != null)
         {
@@ -71,6 +74,12 @@ public partial class MainWindowViewModel : ViewModelBase
     private void TogglePane()
     {
         IsPaneOpen = !IsPaneOpen;
+    }
+
+    [RelayCommand]
+    private void OpenAddNewConversationOverlay()
+    {
+        AddConversationOverlay.ToggleVisibilityCommand.Execute(null);
     }
 
     private void SetupConversationList()

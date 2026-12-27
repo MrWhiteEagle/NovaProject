@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="NovaProject.Client.CustomControls.LoginServerTile"
+             x:Name="ElementRoot">
+    <Border
+        Background="{DynamicResource BgLayer2Brush}"
+        Height="200"
+        Padding="10,20"
+        CornerRadius="15">
+        <Grid RowDefinitions="*, Auto, Auto" RowSpacing="10">
+            <Viewbox Grid.Row="0"
+                     Margin="10"
+                     Stretch="Uniform">
+                <PathIcon
+                    Foreground="{DynamicResource AccentGlowBrush}"
+                    Data="{StaticResource GlobeRegular}"/>
+            </Viewbox>
+            <TextBlock
+                Grid.Row="1"
+                VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                FontSize="18" FontWeight="Thin"
+                TextWrapping="Wrap"
+                Foreground="{DynamicResource TextPrimaryBrush}"
+                Text="{Binding ServerContext.DisplayName, ElementName=ElementRoot, FallbackValue=SERVER_NAME}"/>
+            <TextBlock
+                Grid.Row="2"
+                HorizontalAlignment="Center"
+                FontSize="11" FontWeight="Thin"
+                Foreground="{DynamicResource TextMutedBrush}"
+                Text="Last Login: 01.01.1999"/>
+        </Grid>
+    </Border>
+</UserControl>

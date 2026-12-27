@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:cc="clr-namespace:NovaProject.CustomControls"
              xmlns:vm="clr-namespace:NovaProject.Client.CustomControls.ViewModels"
+             xmlns:customControls="clr-namespace:NovaProject.Client.CustomControls"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="NovaProject.Client.CustomControls.ChatTitlebar"
              x:DataType="vm:ChatTitlebarViewModel">
@@ -13,14 +14,9 @@
         <Grid
             ColumnDefinitions="48, *, 48, 48, 48"
             RowDefinitions="Auto">
-            <cc:UserIconImage></cc:UserIconImage>
+            <customControls:UserIconImage></customControls:UserIconImage>
             <TextBlock
                 Grid.Column="1"
-                VerticalAlignment="Center"
-                HorizontalAlignment="Stretch"
-                Foreground="{DynamicResource TextPrimaryBrush}"
-                TextAlignment="Left"
-                FontWeight="Light"
                 Text="{Binding UserContext.UserName, FallbackValue=USER_NAME}">
             </TextBlock>
             <Button
